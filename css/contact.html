@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contact Us - EasySub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#2563eb',
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-black text-zinc-100 font-sans selection:bg-primary selection:text-white pb-20 md:pb-0">
+
+    <!-- Top Bar -->
+    <div class="bg-black py-2 border-b border-zinc-900 relative overflow-hidden">
+        <div class="container mx-auto px-4 text-center relative z-10">
+            <p class="text-[10px] md:text-sm font-bold text-emerald-500 tracking-wide">
+                Trusted by 10000+ Users
+            </p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="main-header" class="sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-black py-3 border-b border-zinc-900">
+        <div class="container mx-auto px-4 flex items-center justify-between gap-4">
+            <div class="flex items-center">
+                <button id="menu-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <h1 class="text-2xl md:text-3xl font-black tracking-tighter cursor-pointer flex items-center absolute left-1/2 -translate-x-1/2">
+                <a href="index.html" class="flex items-center">
+                    <span class="text-[#2563eb]">Easy</span><span class="text-zinc-100">Sub</span>
+                </a>
+            </h1>
+
+            <div class="flex items-center gap-2 md:gap-4">
+                <button id="search-toggle-mobile" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="search" class="w-6 h-6"></i>
+                </button>
+                <button id="login-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="user" class="w-6 h-6"></i>
+                </button>
+                <button id="cart-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors relative">
+                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                    <span id="cart-count" class="hidden absolute top-1 right-1 w-4 h-4 bg-[#2563eb] text-white text-[10px] flex items-center justify-center rounded-full font-bold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="py-20 container mx-auto px-4 max-w-4xl">
+        <h2 class="text-5xl font-black tracking-tighter mb-12 text-center">Contact Us</h2>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-12">
+            <!-- Contact Info -->
+            <div class="space-y-8">
+                <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl">
+                    <h3 class="text-2xl font-bold text-white mb-6">Get in Touch</h3>
+                    <ul class="space-y-6">
+                        <li class="flex items-start gap-4">
+                            <div class="p-3 bg-primary/10 rounded-2xl">
+                                <i data-lucide="phone" class="w-6 h-6 text-primary"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Call / WhatsApp</p>
+                                <p class="text-lg font-bold text-white">+880 1830-036814</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-4">
+                            <div class="p-3 bg-primary/10 rounded-2xl">
+                                <i data-lucide="mail" class="w-6 h-6 text-primary"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Email Address</p>
+                                <p class="text-lg font-bold text-white">support@easysubbd.com</p>
+                            </div>
+                        </li>
+                        <li class="flex items-start gap-4">
+                            <div class="p-3 bg-primary/10 rounded-2xl">
+                                <i data-lucide="message-circle" class="w-6 h-6 text-primary"></i>
+                            </div>
+                            <div>
+                                <p class="text-[10px] font-bold uppercase tracking-widest text-zinc-500 mb-1">Live Support</p>
+                                <p class="text-lg font-bold text-white">Available 11 AM – 11 PM</p>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl">
+                    <h3 class="text-xl font-bold text-white mb-4">Follow Us</h3>
+                    <div class="flex gap-4">
+                        <a href="#" class="p-4 bg-zinc-800 rounded-2xl hover:bg-primary transition-colors flex items-center gap-3 group">
+                            <i data-lucide="facebook" class="w-6 h-6"></i>
+                            <span class="font-bold">Facebook</span>
+                        </a>
+                        <a href="#" class="p-4 bg-zinc-800 rounded-2xl hover:bg-primary transition-colors flex items-center gap-3 group">
+                            <i data-lucide="instagram" class="w-6 h-6"></i>
+                            <span class="font-bold">Instagram</span>
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Contact Form -->
+            <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl">
+                <h3 class="text-2xl font-bold text-white mb-6">Send a Message</h3>
+                <form class="space-y-6">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Your Name</label>
+                        <input type="text" required class="w-full bg-black border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="Enter your name">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Email Address</label>
+                        <input type="email" required class="w-full bg-black border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="email@example.com">
+                    </div>
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Message</label>
+                        <textarea rows="4" required class="w-full bg-black border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="How can we help you?"></textarea>
+                    </div>
+                    <button type="submit" class="w-full py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20">
+                        Send Message
+                    </button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-zinc-950 pt-20 pb-10 border-t border-zinc-900">
+        <div class="container mx-auto px-4">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-20">
+                <div class="col-span-1 md:col-span-2">
+                    <h1 class="text-3xl font-black tracking-tighter mb-6">
+                        <span class="text-primary">Easy</span><span class="text-zinc-100">Sub</span>
+                    </h1>
+                    <p class="text-zinc-400 max-w-md leading-relaxed mb-8">
+                        EasySub হলো বাংলাদেশের একটি নির্ভরযোগ্য ডিজিটাল সাবস্ক্রিপশন সার্ভিস প্ল্যাটফর্ম, যেখানে আপনি খুব সহজেই নেটফ্লিক্স, স্পটিফাই, ক্যানভাসহ বিভিন্ন প্রিমিয়াম অ্যাপের সাবস্ক্রিপশন সাশ্রয়ী মূল্যে কিনতে পারেন।
+                    </p>
+                    <div class="flex gap-4">
+                        <a href="#" class="p-3 bg-zinc-900 rounded-full hover:bg-primary transition-colors"><i data-lucide="facebook" class="w-5 h-5"></i></a>
+                        <a href="#" class="p-3 bg-zinc-900 rounded-full hover:bg-primary transition-colors"><i data-lucide="instagram" class="w-5 h-5"></i></a>
+                        <a href="#" class="p-3 bg-zinc-900 rounded-full hover:bg-primary transition-colors"><i data-lucide="youtube" class="w-5 h-5"></i></a>
+                    </div>
+                </div>
+                <div>
+                    <h4 class="text-[10px] font-bold uppercase tracking-widest text-primary mb-6">Quick Links</h4>
+                    <ul class="space-y-4 text-zinc-400 font-medium">
+                        <li><a href="index.html" class="hover:text-white transition-colors">Home</a></li>
+                        <li><a href="index.html#products" class="hover:text-white transition-colors">All Products</a></li>
+                        <li><a href="index.html#categories" class="hover:text-white transition-colors">Categories</a></li>
+                        <li><a href="index.html#faq" class="hover:text-white transition-colors">FAQ</a></li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="text-[10px] font-bold uppercase tracking-widest text-primary mb-6">Contact Us</h4>
+                    <ul class="space-y-4 text-zinc-400 font-medium">
+                        <li class="flex items-center gap-3"><i data-lucide="phone" class="w-4 h-4 text-primary"></i> +880 1830-036814</li>
+                        <li class="flex items-center gap-3"><i data-lucide="mail" class="w-4 h-4 text-primary"></i> support@easysubbd.com</li>
+                        <li class="flex items-center gap-3"><i data-lucide="message-circle" class="w-4 h-4 text-primary"></i> Live Chat Support</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="pt-10 border-t border-zinc-900 text-center text-zinc-500 text-[10px] font-bold uppercase tracking-widest flex flex-col items-center gap-4">
+                <p>&copy; 2026 EasySub Premium. All Rights Reserved.</p>
+                <div class="flex gap-4">
+                    <a href="privacy.html" class="hover:text-white transition-colors">Privacy Policy</a>
+                    <a href="terms.html" class="hover:text-white transition-colors">Terms of Service</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modals & Overlays -->
+    <!-- (Same as index.html) -->
+    <div id="mobile-menu" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm menu-close"></div>
+        <div class="absolute top-0 left-0 bottom-0 w-4/5 max-sm max-w-sm bg-zinc-950 p-6 shadow-2xl transform -translate-x-full transition-transform duration-300">
+            <div class="flex justify-between items-center mb-10">
+                <h1 class="text-2xl font-black tracking-tighter">
+                    <span class="text-primary">Easy</span><span class="text-zinc-100">Sub</span>
+                </h1>
+                <button class="menu-close"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <nav class="flex flex-col gap-6 text-lg font-medium">
+                <a href="index.html" class="menu-close hover:text-primary">Home</a>
+                <a href="index.html#products" class="menu-close hover:text-primary">All Subscriptions</a>
+                <a href="index.html#categories" class="menu-close hover:text-primary">Categories</a>
+                <a href="index.html#faq" class="menu-close hover:text-primary">Help Center</a>
+                <button id="status-toggle-mobile" class="text-left hover:text-primary">Orders</button>
+                <button id="login-toggle-mobile" class="text-left hover:text-primary">Login / Sign Up</button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm cart-close"></div>
+        <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
+            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your Cart (<span id="cart-count-sidebar">0</span>)
+                </h3>
+                <button class="cart-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-6">
+                <!-- Cart items will be injected by JS -->
+            </div>
+
+            <div class="p-6 border-t border-zinc-900 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
+                    <span id="cart-total" class="text-2xl font-black text-primary">Tk 0</span>
+                </div>
+                <button id="go-to-checkout" class="w-full py-5 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20">
+                    Checkout Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Overlay -->
+    <div id="search-overlay" class="fixed inset-0 z-[100] hidden bg-black/95 backdrop-blur-xl p-6">
+        <div class="max-w-4xl mx-auto pt-20">
+            <div class="flex justify-between items-center mb-12">
+                <h2 class="text-4xl font-black tracking-tighter italic">Search Services</h2>
+                <button id="search-close"><i data-lucide="x" class="w-8 h-8"></i></button>
+            </div>
+            <div class="relative mb-12">
+                <i data-lucide="search" class="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-zinc-500"></i>
+                <input type="text" id="search-input" class="w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 pl-16 text-2xl focus:outline-none focus:border-primary transition-colors" placeholder="What are you looking for?">
+            </div>
+            <div id="search-results" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Search results will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Modal -->
+    <div id="status-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm status-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-zinc-950 p-8 rounded-3xl border border-zinc-900 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black tracking-tighter flex items-center gap-3">
+                    <i data-lucide="clipboard-check" class="w-6 h-6 text-primary"></i> Orders
+                </h3>
+                <button class="status-close"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="order-list" class="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                <!-- Orders will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Login / Sign Up Modal -->
+    <div id="login-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm login-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-zinc-950 p-8 rounded-3xl border border-zinc-900 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <h3 id="auth-title" class="text-2xl font-black tracking-tighter">Login</h3>
+                <button class="login-close"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            
+            <form id="auth-form" class="space-y-4">
+                <div id="signup-fields" class="hidden space-y-4">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Full Name</label>
+                        <input type="text" id="auth-name" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="Your Name">
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Email Address</label>
+                    <input type="email" id="auth-email" required class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="email@example.com">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Password</label>
+                    <input type="password" id="auth-password" required class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20 mt-4">
+                    Continue
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center">
+                <p id="auth-switch-text" class="text-zinc-500 text-sm">
+                    Don't have an account? <button id="auth-switch-btn" class="text-primary font-bold hover:underline">Sign Up</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- WhatsApp Floating Button -->
+    <a href="https://wa.me/8801830036814" target="_blank" class="fixed bottom-6 right-6 z-[100] w-14 h-14 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-2xl hover:scale-110 transition-transform">
+        <i data-lucide="message-circle" class="w-8 h-8 fill-current"></i>
+    </a>
+
+    <script src="js/script.js"></script>
+</body>
+</html>

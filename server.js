@@ -1,0 +1,341 @@
+const express = require('express');
+const { createClient } = require('@supabase/supabase-js');
+const dotenv = require('dotenv');
+const cors = require('cors');
+const path = require('path');
+const fs = require('fs');
+
+dotenv.config();
+
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+app.use(cors());
+app.use(express.json());
+
+// Initialize Supabase - MANDATORY
+const supabaseUrl = process.env.SUPABASE_URL;
+const supabaseKey = process.env.SUPABASE_KEY;
+
+if (!supabaseUrl || !supabaseKey) {
+  console.error('CRITICAL ERROR: SUPABASE_URL and SUPABASE_KEY must be set in environment variables.');
+  process.exit(1);
+}
+
+const supabase = createClient(supabaseUrl, supabaseKey);
+console.log('Supabase client initialized successfully');
+
+// Cache duration in milliseconds (5 minutes)
+const CACHE_TTL = 300000;
+const cache = {
+  products: { data: null, timestamp: 0 },
+  slider: { data: null, timestamp: 0 },
+  categories: { data: null, timestamp: 0 }
+};
+
+// API Routes
+app.get('/api/health', (req, res) => {
+  res.json({ status: 'ok', database: 'supabase' });
+});
+
+app.get('/api/products', async (req, res) => {
+  const now = Date.now();
+  if (cache.products.data && (now - cache.products.timestamp < CACHE_TTL)) {
+    return res.json(cache.products.data);
+  }
+
+  try {
+    const { data, error } = await supabase.from('products').select('*');
+    if (error) throw error;
+    const products = data.map(p => {
+      let parsedVariants = typeof p.variants === 'string' ? JSON.parse(p.variants) : (p.variants || []);
+      if (!Array.isArray(parsedVariants) && parsedVariants.isContainer) {
+        return {
+          ...p,
+          variants: parsedVariants.variants,
+          category: parsedVariants.category,
+          section: parsedVariants.section,
+          order_index: parsedVariants.order_index
+        };
+      }
+      return {
+        ...p,
+        variants: parsedVariants,
+        section: 'all_products',
+        order_index: 0
+      };
+    });
+    
+    // Update cache
+    cache.products.data = products;
+    cache.products.timestamp = now;
+    
+    res.json(products);
+  } catch (error) {
+    console.error('Fetch products error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/products', async (req, res) => {
+  console.log('POST /api/products received');
+  const products = Array.isArray(req.body) ? req.body : [req.body];
+  
+  try {
+    console.log('Deleting existing products from Supabase...');
+    const { error: deleteError } = await supabase.from('products').delete().neq('id', 'non-existent-id');
+    if (deleteError) throw deleteError;
+    
+    console.log('Inserting products into Supabase...');
+    for (const p of products) {
+      const productToInsert = {
+        id: p.id,
+        slug: p.slug || p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        name: p.name,
+        price: parseFloat(p.price || 0),
+        "oldPrice": parseFloat(p.oldPrice || 0),
+        image: p.image,
+        description: p.description,
+        badge: p.badge,
+        rating: p.rating || 0,
+        variants: JSON.stringify({
+          isContainer: true,
+          variants: p.variants || [],
+          category: p.category,
+          section: p.section || 'all_products',
+          order_index: p.order_index || 0
+        })
+      };
+
+      const { error } = await supabase.from('products').insert(productToInsert);
+      if (error) throw error;
+    }
+    
+    // Invalidate cache
+    cache.products.data = null;
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Save products error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Slider API
+app.get('/api/slider', async (req, res) => {
+  const now = Date.now();
+  if (cache.slider.data && (now - cache.slider.timestamp < CACHE_TTL)) {
+    return res.json(cache.slider.data);
+  }
+
+  try {
+    const { data, error } = await supabase.from('slider_images').select('*');
+    if (error) throw error;
+    
+    // Update cache
+    cache.slider.data = data;
+    cache.slider.timestamp = now;
+    
+    res.json(data);
+  } catch (error) {
+    console.error('Fetch slider error:', error);
+    res.json([]);
+  }
+});
+
+app.post('/api/slider', async (req, res) => {
+  const images = Array.isArray(req.body) ? req.body : [req.body];
+  try {
+    // Delete all existing slider images
+    const { error: deleteError } = await supabase.from('slider_images').delete().neq('id', -1);
+    if (deleteError) throw deleteError;
+    
+    // Insert new ones
+    if (images.length > 0) {
+      const { error: insertError } = await supabase.from('slider_images').insert(images.map(img => ({ url: img.url })));
+      if (insertError) throw insertError;
+    }
+    
+    // Invalidate cache
+    cache.slider.data = null;
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Save slider error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Users API
+app.get('/api/users', async (req, res) => {
+  try {
+    const { data, error } = await supabase.from('users').select('*');
+    if (error) throw error;
+    res.json(data);
+  } catch (error) {
+    console.error('Fetch users error:', error);
+    res.json([]);
+  }
+});
+
+app.post('/api/users', async (req, res) => {
+  const user = req.body;
+  try {
+    const { error } = await supabase.from('users').insert({
+      name: user.name,
+      email: user.email || null,
+      password: user.password,
+      phone: user.phone || null
+    });
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Save user error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/orders', async (req, res) => {
+  const order = req.body;
+  const { id, date, items, total, status, paymentMethod, customer } = order;
+  
+  try {
+    const { data: existing, error: fetchError } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('order_id', id);
+    
+    if (fetchError) throw fetchError;
+
+    if (existing && existing.length > 0) {
+      const { error: updateError } = await supabase
+        .from('orders')
+        .update({ status: status })
+        .eq('order_id', id);
+      if (updateError) throw updateError;
+    } else {
+      const { error: insertError } = await supabase
+        .from('orders')
+        .insert({
+          order_id: id,
+          date: date,
+          items: JSON.stringify(items),
+          total: total,
+          tip: order.tip || 0,
+          discount: order.discount || 0,
+          status: status,
+          paymentMethod: paymentMethod,
+          customer_name: customer.name,
+          customer_email: customer.email,
+          customer_phone: customer.phone,
+          customer_whatsapp: customer.whatsapp || customer.phone,
+          customer_last4: customer.last4 || ''
+        });
+      if (insertError) throw insertError;
+    }
+    res.json({ success: true });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/orders', async (req, res) => {
+  const { email } = req.query;
+  
+  try {
+    let query = supabase.from('orders').select('*').order('date', { ascending: false });
+    
+    if (email) {
+      query = query.eq('customer_email', email);
+    }
+    
+    const { data, error } = await query;
+    if (error) throw error;
+    
+    // Format orders to match frontend expectation
+    const formattedOrders = data.map(order => ({
+      id: order.order_id,
+      date: order.date,
+      items: typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []),
+      total: order.total,
+      tip: order.tip || 0,
+      discount: order.discount || 0,
+      status: order.status,
+      paymentMethod: order.paymentMethod,
+      customer: {
+        name: order.customer_name,
+        email: order.customer_email,
+        phone: order.customer_phone,
+        whatsapp: order.customer_whatsapp || order.customer_phone,
+        last4: order.customer_last4 || ''
+      }
+    }));
+    
+    res.json(formattedOrders);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+// Helper to serve HTML
+function serveHtml(res, fileName) {
+  const filePath = path.join(__dirname, fileName);
+  if (fs.existsSync(filePath)) {
+    res.sendFile(filePath);
+  } else {
+    res.status(404).send(`${fileName} not found`);
+  }
+}
+
+// Routes that should be handled BEFORE static files
+// This prevents conflicts if there are folders with similar names
+app.get(['/admin_nesar', '/admin_nesar/*'], (req, res) => {
+  const adminPath = path.join(__dirname, 'assets', 'admin_nesar', 'index.html');
+  if (fs.existsSync(adminPath)) {
+    res.sendFile(adminPath);
+  } else {
+    res.status(404).send('Admin panel not found');
+  }
+});
+
+app.get(['/product/:slug', '/product', '/product/*'], (req, res) => serveHtml(res, 'product.html'));
+
+// Categories API
+app.get('/api/categories', (req, res) => {
+  const categories = [
+    { name: "Streaming Services", icon: "🎬" },
+    { name: "Educational Tools", icon: "📚" },
+    { name: "Premium Apps", icon: "🚀" },
+    { name: "Gaming", icon: "🎮" }
+  ];
+  res.json(categories);
+});
+
+// Serve static files from the root directory
+app.use(express.static(path.join(__dirname, '.')));
+
+// HTML Routes with Pixel Injection
+app.get('/', (req, res) => serveHtml(res, 'index.html'));
+app.get('/index.html', (req, res) => serveHtml(res, 'index.html'));
+app.get('/checkout.html', (req, res) => serveHtml(res, 'checkout.html'));
+app.get('/about.html', (req, res) => serveHtml(res, 'about.html'));
+app.get('/privacy.html', (req, res) => serveHtml(res, 'privacy.html'));
+app.get('/terms.html', (req, res) => serveHtml(res, 'terms.html'));
+app.get('/returns.html', (req, res) => serveHtml(res, 'returns.html'));
+app.get('/shipping.html', (req, res) => serveHtml(res, 'shipping.html'));
+
+// Fallback to index.html for root or unknown routes
+app.get('*', (req, res) => {
+  // If requesting a file or API, return 404
+  if (req.path.includes('.') || req.path.startsWith('/api') || req.path.startsWith('/assets')) {
+    return res.status(404).send('Not found');
+  }
+  // Otherwise serve index.html
+  serveHtml(res, 'index.html');
+});
+
+app.listen(PORT, "0.0.0.0", () => {
+  console.log(`Server running on port ${PORT}`);
+});
+
+module.exports = app;

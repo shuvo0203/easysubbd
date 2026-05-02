@@ -1,0 +1,726 @@
+// Fucking Status API
+function updateFuckingStatus(activity, dbState = 'SYNCED', tech = 'READY', isError = false) {
+    const actEl = document.getElementById('status-activity');
+    const dbEl = document.getElementById('status-db');
+    const techEl = document.getElementById('status-technical');
+    if (actEl) actEl.textContent = activity;
+    if (dbEl) {
+        dbEl.textContent = 'DB: ' + dbState;
+        dbEl.className = isError ? 'text-red-500' : 'text-emerald-500';
+    }
+    if (techEl) {
+        techEl.textContent = tech;
+        techEl.className = isError ? 'w-full bg-red-950/30 p-2 rounded border border-red-500/50 text-red-200 break-all font-mono' : 'w-full bg-zinc-900 p-2 rounded border border-zinc-800 text-zinc-300 break-all font-mono';
+    }
+}
+
+// Admin Dashboard Logic
+const DEFAULT_CATEGORIES = [
+    { name: "Streaming Services", icon: "🎬" },
+    { name: "Educational Tools", icon: "📚" },
+    { name: "Premium Apps", icon: "🚀" },
+    { name: "Gaming", icon: "🎮" }
+];
+
+const DEFAULT_PRODUCTS = [
+    {
+        id: 1,
+        name: "Netflix Premium (1 Month)",
+        category: "Streaming Services",
+        price: 350,
+        oldPrice: 500,
+        image: "https://picsum.photos/seed/netflix/400/400",
+        description: "Netflix Premium 4K UHD subscription for 1 month. Shared profile.",
+        badge: "Sale",
+        section: "top_picks"
+    },
+    {
+        id: 2,
+        name: "Spotify Premium (Family)",
+        category: "Streaming Services",
+        price: 150,
+        oldPrice: 250,
+        image: "https://picsum.photos/seed/spotify/400/400",
+        description: "Spotify Premium Family plan. Join our family group for 1 month.",
+        badge: "Popular",
+        section: "top_picks"
+    },
+    {
+        id: 3,
+        name: "Canva Pro (Lifetime)",
+        category: "Premium Apps",
+        price: 99,
+        oldPrice: 300,
+        image: "https://picsum.photos/seed/canva/400/400",
+        description: "Canva Pro lifetime access on your own email.",
+        badge: "Hot",
+        section: "top_picks"
+    },
+    {
+        id: 4,
+        name: "Grammarly Premium",
+        category: "Educational Tools",
+        price: 250,
+        oldPrice: 450,
+        image: "https://picsum.photos/seed/grammarly/400/400",
+        description: "Grammarly Premium access for 1 month.",
+        badge: "New",
+        section: "top_picks"
+    }
+];
+
+let PRODUCTS = [];
+let LOCAL_PRODUCTS = []; // For unsaved changes
+let SLIDER_IMAGES = [];
+let LOCAL_SLIDER_IMAGES = []; // For unsaved changes
+let ORDERS = [];
+let USERS = [];
+
+let currentAdminSection = 'products';
+let editingProductId = null;
+let editingSliderId = null;
+
+let topPicksSortable = null;
+let allProductsSortable = null;
+
+async function initAdminApp() {
+    await initAdminData();
+    checkAdminAuth();
+    setupAdminEventListeners();
+    
+    document.body.addEventListener('input', (e) => {
+        if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
+            updateFuckingStatus('TYPING', 'SYNCED', 'Field: ' + e.target.id + ' | Value: ' + e.target.value.substring(0, 50) + (e.target.value.length > 50 ? '...' : ''), false);
+        }
+    });
+}
+
+document.addEventListener('DOMContentLoaded', initAdminApp);
+
+async function initAdminData() {
+    try {
+        updateFuckingStatus('FETCHING', 'LOADING', 'GET /api/products');
+        const prodRes = await fetch('/api/products');
+        if (prodRes.ok) {
+            const data = await prodRes.json();
+            if (Array.isArray(data)) {
+                PRODUCTS = data;
+            }
+        }
+        updateFuckingStatus('IDLE', 'SYNCED', 'READY');
+
+        const orderRes = await fetch('/api/orders');
+        if (orderRes.ok) {
+            const data = await orderRes.json();
+            if (Array.isArray(data)) {
+                ORDERS = data;
+            }
+        }
+
+        const sliderRes = await fetch('/api/slider');
+        if (sliderRes.ok) {
+            const data = await sliderRes.json();
+            if (Array.isArray(data)) {
+                SLIDER_IMAGES = data;
+            }
+        }
+
+        const usersRes = await fetch('/api/users');
+        if (usersRes.ok) {
+            const data = await usersRes.json();
+            if (Array.isArray(data)) {
+                USERS = data;
+            }
+        }
+
+        // Fallback to defaults only if still empty
+        if (PRODUCTS.length === 0) PRODUCTS = DEFAULT_PRODUCTS;
+        
+        // Ensure all products have an order_index if they don't
+        PRODUCTS.forEach((p, index) => {
+            if (p.order_index === undefined) p.order_index = index;
+            if (!p.section) p.section = "all_products"; // default
+        });
+
+        // Copy to LOCAL
+        LOCAL_PRODUCTS = JSON.parse(JSON.stringify(PRODUCTS));
+        LOCAL_SLIDER_IMAGES = JSON.parse(JSON.stringify(SLIDER_IMAGES));
+
+    } catch (e) {
+        console.error('API fetch failed:', e);
+        updateFuckingStatus('IDLE', 'ERROR', 'INIT FAILED: ' + e.message, true);
+    }
+}
+
+function checkAdminAuth() {
+    const isAdmin = sessionStorage.getItem('isAdmin');
+    const adminEmail = sessionStorage.getItem('adminEmail');
+    const loginSection = document.getElementById('admin-login');
+    const dashboardSection = document.getElementById('dashboard');
+
+    if (isAdmin === 'true' && adminEmail) {
+        loginSection.classList.add('hidden');
+        dashboardSection.classList.remove('hidden');
+        renderAdminSection();
+    } else {
+        loginSection.classList.remove('hidden');
+        dashboardSection.classList.add('hidden');
+    }
+}
+
+function setupAdminEventListeners() {
+    // Login
+    const loginForm = document.getElementById('admin-login-form');
+    if (loginForm) {
+        loginForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('admin-email').value;
+            const password = document.getElementById('admin-password').value;
+            
+            try {
+                if (email === 'admin@easysubbd.com' && password === 'Nesar@69') {
+                    sessionStorage.setItem('isAdmin', 'true');
+                    sessionStorage.setItem('adminEmail', email);
+                    checkAdminAuth();
+                } else {
+                    alert('Invalid email or password!');
+                }
+            } catch (error) {
+                alert('Invalid email or password!');
+            }
+        };
+    }
+
+    window.logoutAdmin = function() {
+        sessionStorage.removeItem('isAdmin');
+        sessionStorage.removeItem('adminEmail');
+        checkAdminAuth();
+    };
+
+    const addVariantBtn = document.getElementById('add-variant-btn');
+    if (addVariantBtn) {
+        addVariantBtn.addEventListener('click', () => {
+            addVariantField();
+        });
+    }
+
+    const closeProductModalBtn = document.getElementById('close-product-modal');
+    if (closeProductModalBtn) {
+        closeProductModalBtn.onclick = closeProductModal;
+    }
+
+    const productForm = document.getElementById('product-form');
+    if (productForm) {
+        productForm.onsubmit = saveProductLocal;
+    }
+
+    // Slider Form
+    const sliderForm = document.getElementById('slider-form');
+    if (sliderForm) {
+        sliderForm.onsubmit = saveSliderItem;
+    }
+
+    // Update Changes Button
+    const updateBtn = document.getElementById('update-changes-btn');
+    if (updateBtn) {
+        updateBtn.onclick = saveAllProductsToServer;
+    }
+
+    // Refresh / Discard
+    const refreshBtn = document.getElementById('refresh-data-btn');
+    if (refreshBtn) {
+        refreshBtn.onclick = async () => {
+            if (confirm('Discard unsaved memory changes and refresh from database?')) {
+                await refreshAdminData();
+            }
+        };
+    }
+}
+
+async function refreshAdminData() {
+    try {
+        await initAdminData();
+        renderAdminSection();
+    } catch (e) {
+        console.error('Manual refresh failed:', e);
+    }
+}
+
+window.showSection = function(section) {
+    currentAdminSection = section;
+    updateAdminNavUI();
+    renderAdminSection();
+}
+
+function updateAdminNavUI() {
+    document.querySelectorAll('.nav-link').forEach(btn => {
+        const section = btn.getAttribute('onclick')?.match(/'([^']+)'/)?.[1];
+        if (section === currentAdminSection) {
+            btn.classList.add('bg-zinc-800', 'text-white', 'border-l-4', 'border-primary');
+            btn.classList.remove('text-zinc-400', 'hover:bg-zinc-900');
+        } else {
+            btn.classList.remove('bg-zinc-800', 'text-white', 'border-l-4', 'border-primary');
+            btn.classList.add('text-zinc-400', 'hover:bg-zinc-800');
+        }
+    });
+}
+
+function renderAdminSection() {
+    const sections = ['section-products', 'section-orders', 'section-slider', 'section-users'];
+    sections.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+    });
+
+    const currentEl = document.getElementById(`section-${currentAdminSection}`);
+    if (currentEl) currentEl.classList.remove('hidden');
+
+    if (currentAdminSection === 'products') renderAdminProducts();
+    if (currentAdminSection === 'orders') renderAdminOrders();
+    if (currentAdminSection === 'slider') renderAdminSlider();
+    if (currentAdminSection === 'users') renderAdminUsers();
+}
+
+// --- Product Management (with Sortable) ---
+function renderAdminProducts() {
+    const topContainer = document.getElementById('drag-top-picks');
+    const allContainer = document.getElementById('drag-all-products');
+    if (!topContainer || !allContainer) return;
+
+    // Separate based on section
+    let topPicks = LOCAL_PRODUCTS.filter(p => p.section === 'top_picks').sort((a,b) => (a.order_index || 0) - (b.order_index || 0));
+    let allProducts = LOCAL_PRODUCTS.filter(p => p.section !== 'top_picks').sort((a,b) => (a.order_index || 0) - (b.order_index || 0));
+
+    // Render HTML utility function
+    const renderCard = (p) => `
+        <div class="product-item bg-zinc-800 border border-zinc-700/50 rounded-xl p-3 flex items-center justify-between cursor-move hover:bg-zinc-700 transition-colors shadow-sm" data-id="${p.id}">
+            <div class="flex items-center gap-3">
+                <i data-lucide="grip-vertical" class="w-4 h-4 text-zinc-500 cursor-grab"></i>
+                <img src="${p.image}" class="w-10 h-10 object-cover rounded-md" alt="${p.name}" loading="lazy" width="40" height="40">
+                <div>
+                    <h4 class="font-bold text-xs text-white">${p.name}</h4>
+                    <span class="text-[10px] text-zinc-400">Tk ${p.price}</span>
+                </div>
+            </div>
+            <div class="flex gap-3 relative z-20">
+                <button onclick="event.stopPropagation(); openProductModal('${p.id}')" class="p-3 bg-blue-500/10 border border-blue-500/30 text-blue-400 hover:bg-blue-500/30 hover:border-blue-500 rounded-xl transition-all cursor-pointer shadow-sm hover:shadow-blue-500/20">
+                    <i data-lucide="edit-2" class="w-5 h-5"></i>
+                </button>
+                <button onclick="event.stopPropagation(); deleteProductLocal('${p.id}')" class="p-3 bg-red-500/10 border border-red-500/30 text-red-500 hover:bg-red-500/30 hover:border-red-500 rounded-xl transition-all cursor-pointer shadow-sm hover:shadow-red-500/20">
+                    <i data-lucide="trash-2" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+    `;
+
+    topContainer.innerHTML = topPicks.map(renderCard).join('');
+    allContainer.innerHTML = allProducts.map(renderCard).join('');
+
+    const topCount = document.getElementById('top-picks-count');
+    if (topCount) topCount.textContent = `${topPicks.length}/4`;
+
+    if (window.lucide) lucide.createIcons();
+
+    // Initialize Sortable
+    initSortable();
+}
+
+function initSortable() {
+    if (topPicksSortable) topPicksSortable.destroy();
+    if (allProductsSortable) allProductsSortable.destroy();
+
+    const topContainer = document.getElementById('drag-top-picks');
+    const allContainer = document.getElementById('drag-all-products');
+
+    topPicksSortable = new Sortable(topContainer, {
+        group: 'products',
+        animation: 150,
+        handle: '.product-item',
+        onEnd: function (evt) {
+            syncProductOrderAndSection();
+        },
+        onAdd: function (evt) {
+            // Check limit of 4
+            if (topContainer.children.length > 4) {
+                // Return item back to allContainer
+                updateFuckingStatus('ACTION_DENIED', 'WARNING', 'Top Picks can only have a maximum of 4 products.', true);
+                evt.from.appendChild(evt.item);
+                return;
+            }
+            syncProductOrderAndSection();
+        }
+    });
+
+    allProductsSortable = new Sortable(allContainer, {
+        group: 'products',
+        animation: 150,
+        handle: '.product-item',
+        onEnd: function (evt) {
+            syncProductOrderAndSection();
+        }
+    });
+}
+
+function syncProductOrderAndSection() {
+    const topItems = Array.from(document.getElementById('drag-top-picks').children);
+    const allItems = Array.from(document.getElementById('drag-all-products').children);
+
+    let updatedList = [];
+
+    topItems.forEach((el, idx) => {
+        const id = el.getAttribute('data-id');
+        const p = LOCAL_PRODUCTS.find(prod => prod.id.toString() === id);
+        if (p) {
+            p.section = 'top_picks';
+            p.order_index = idx;
+            updatedList.push(p);
+        }
+    });
+
+    allItems.forEach((el, idx) => {
+        const id = el.getAttribute('data-id');
+        const p = LOCAL_PRODUCTS.find(prod => prod.id.toString() === id);
+        if (p) {
+            p.section = 'all_products';
+            p.order_index = idx;
+            updatedList.push(p);
+        }
+    });
+
+    // Replace LOCAL_PRODUCTS
+    LOCAL_PRODUCTS = updatedList;
+
+    const topCount = document.getElementById('top-picks-count');
+    if (topCount) topCount.textContent = `${topItems.length}/4`;
+}
+
+// Add/Edit Product locally
+window.openProductModal = function(id = null) {
+    editingProductId = id;
+    const modal = document.getElementById('product-modal');
+    const title = document.getElementById('modal-title');
+    const form = document.getElementById('product-form');
+    const variantsContainer = document.getElementById('variants-container');
+
+    if (variantsContainer) variantsContainer.innerHTML = '';
+
+    if (id) {
+        title.textContent = 'Edit Product';
+        const p = LOCAL_PRODUCTS.find(prod => prod.id.toString() === id.toString());
+        if (p) {
+            document.getElementById('p-name').value = p.name;
+            document.getElementById('p-image').value = p.image;
+            document.getElementById('p-desc').value = p.description || '';
+            document.getElementById('p-badge').value = p.badge || '';
+            
+            if (p.variants && p.variants.length > 0) {
+                p.variants.forEach((v, index) => addVariantField(v.name, v.price, index === (p.defaultVariantIndex || 0), v.oldPrice || 0));
+            } else {
+                addVariantField('', '', true, '');
+            }
+        }
+    } else {
+        title.textContent = 'Add New Product';
+        form.reset();
+        document.getElementById('p-image').value = '';
+        addVariantField('', '', true); 
+    }
+
+    modal.classList.remove('hidden');
+}
+
+function addVariantField(name = '', price = '', isDefault = false, oldPrice = '') {
+    const container = document.getElementById('variants-container');
+    if (!container) return;
+
+    const row = document.createElement('div');
+    row.className = 'variant-row grid grid-cols-12 gap-2 items-center';
+    row.innerHTML = `
+        <div class="col-span-1 flex items-center justify-center">
+            <input type="radio" name="default-variant" class="v-default w-4 h-4 accent-blue-600" ${isDefault ? 'checked' : ''}>
+        </div>
+        <div class="col-span-4">
+            <input type="text" class="v-name w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm" value="${name}" placeholder="Name">
+        </div>
+        <div class="col-span-3">
+            <input type="number" class="v-price w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm" value="${price}" placeholder="Price">
+        </div>
+        <div class="col-span-3">
+            <input type="number" class="v-old-price w-full bg-zinc-900 border border-zinc-700 rounded-xl p-3 text-sm" value="${oldPrice}" placeholder="Old Price">
+        </div>
+        <div class="col-span-1 text-right">
+            <button type="button" onclick="this.parentElement.parentElement.remove()" class="p-2 text-red-500 hover:bg-zinc-800 rounded-lg transition-colors">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+            </button>
+        </div>
+    `;
+    container.appendChild(row);
+    if (window.lucide) lucide.createIcons();
+}
+
+window.closeProductModal = function() {
+    document.getElementById('product-modal').classList.add('hidden');
+}
+
+// Saves changes LOCALLY only, wait for 'Update' click to publish online
+async function saveProductLocal(e) {
+    e.preventDefault();
+    
+    const imageUrl = document.getElementById('p-image').value;
+    
+    const variantRows = document.querySelectorAll('.variant-row');
+    const variants = [];
+    let defaultVariantIndex = 0;
+    variantRows.forEach((row, index) => {
+        const name = row.querySelector('.v-name').value;
+        const price = row.querySelector('.v-price').value;
+        const oldPrice = row.querySelector('.v-old-price') ? row.querySelector('.v-old-price').value : 0;
+        const isDefault = row.querySelector('.v-default').checked;
+        if (name && price) {
+            variants.push({ 
+                name, 
+                price: parseFloat(price),
+                oldPrice: parseFloat(oldPrice || 0)
+            });
+            if (isDefault) defaultVariantIndex = variants.length - 1;
+        }
+    });
+
+    const basePrice = variants.length > 0 ? (variants[defaultVariantIndex]?.price || variants[0].price) : 0;
+    const baseOldPrice = variants.length > 0 ? (variants[defaultVariantIndex]?.oldPrice || variants[0].oldPrice) : 0;
+
+    let existingSection = "all_products";
+    let existingOrderIndex = LOCAL_PRODUCTS.length;
+
+    if (editingProductId) {
+        let existingP = LOCAL_PRODUCTS.find(p => p.id.toString() === editingProductId.toString());
+        if(existingP) {
+            existingSection = existingP.section;
+            existingOrderIndex = existingP.order_index;
+        }
+    }
+
+    const productData = {
+        id: (editingProductId || Date.now()).toString(),
+        slug: document.getElementById('p-name').value.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        name: document.getElementById('p-name').value,
+        price: basePrice,
+        oldPrice: baseOldPrice,
+        variants: variants,
+        defaultVariantIndex: defaultVariantIndex,
+        image: imageUrl,
+        description: document.getElementById('p-desc').value,
+        badge: document.getElementById('p-badge').value,
+        rating: 5,
+        section: existingSection,
+        order_index: existingOrderIndex
+    };
+
+    if (editingProductId) {
+        const index = LOCAL_PRODUCTS.findIndex(p => p.id.toString() === editingProductId.toString());
+        if (index !== -1) LOCAL_PRODUCTS[index] = productData;
+    } else {
+        LOCAL_PRODUCTS.push(productData);
+    }
+
+    renderAdminProducts();
+    closeProductModal();
+    // Do NOT push to /api/products here! User MUST click Update!
+}
+
+window.deleteProductLocal = function(id) {
+    if (confirm('Delete this product? Remember to click Update to save changes.')) {
+        const index = LOCAL_PRODUCTS.findIndex(p => p.id.toString() === id.toString());
+        if (index !== -1) {
+            LOCAL_PRODUCTS.splice(index, 1);
+            renderAdminProducts();
+        }
+    }
+}
+
+// Final Save Process (Pushes all memory changes to Supabase)
+async function saveAllProductsToServer() {
+    const updateBtn = document.getElementById('update-changes-btn');
+    const originalText = updateBtn.innerHTML;
+    updateBtn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Saving...';
+    
+    // Safety check for variants storing
+    const productPayload = LOCAL_PRODUCTS.map(p => ({
+        ...p,
+        variants: p.variants || []
+    }));
+    const sliderPayload = LOCAL_SLIDER_IMAGES;
+
+    updateFuckingStatus('UPDATING', 'WRITING', 'SYNCING... Products: ' + LOCAL_PRODUCTS.length + ', Sliders: ' + LOCAL_SLIDER_IMAGES.length);
+
+    try {
+        const prodRes = await fetch('/api/products', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(productPayload)
+        });
+        
+        if (!prodRes.ok) throw new Error('Failed to save products');
+        
+        const sliderRes = await fetch('/api/slider', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(sliderPayload)
+        });
+
+        if (!sliderRes.ok) throw new Error('Failed to save sliders');
+        
+        await initAdminData();
+        renderAdminProducts();
+        renderAdminSlider();
+        updateFuckingStatus('IDLE', 'SYNCED', 'UPDATE COMPLETE: Database in sync with local changes.');
+        
+    } catch (e) {
+        console.error('Failed to sync products/sliders to API:', e);
+        updateFuckingStatus('IDLE', 'ERROR', 'UPDATE FAILED: ' + e.message, true);
+    } finally {
+        updateBtn.innerHTML = originalText;
+        if(window.lucide) lucide.createIcons();
+    }
+}
+
+// --- Other Sections (unchanged logic) ---
+function renderAdminSlider() {
+    const container = document.getElementById('admin-slider-grid');
+    if (!container) return;
+
+    if (LOCAL_SLIDER_IMAGES.length === 0) {
+        container.innerHTML = '<p class="col-span-full text-center text-zinc-500 py-10">No slider images yet.</p>';
+        return;
+    }
+
+    container.innerHTML = LOCAL_SLIDER_IMAGES.map((s, index) => `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden group">
+            <div class="relative h-40">
+                <img src="${s.url}" class="w-full h-full object-cover" alt="Slider Image" loading="lazy">
+                <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-4">
+                    <button onclick="openSliderModal(${index})" class="p-3 bg-white text-black rounded-full hover:scale-110 transition-transform">
+                        <i data-lucide="edit-2" class="w-5 h-5"></i>
+                    </button>
+                    <button onclick="deleteSliderItem(${index})" class="p-3 bg-red-500 text-white rounded-full hover:scale-110 transition-transform">
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `).join('');
+
+    if (window.lucide) lucide.createIcons();
+}
+
+window.openSliderModal = function(index = null) {
+    editingSliderId = index;
+    const modal = document.getElementById('slider-modal');
+    const title = document.getElementById('slider-modal-title');
+    const form = document.getElementById('slider-form');
+
+    if (index !== null) {
+        title.textContent = 'Edit Slider Image';
+        const s = LOCAL_SLIDER_IMAGES[index];
+        document.getElementById('s-image').value = s.url;
+    } else {
+        title.textContent = 'Add Slider Image';
+        form.reset();
+        editingSliderId = null;
+    }
+
+    modal.classList.remove('hidden');
+}
+
+window.closeSliderModal = function() {
+    document.getElementById('slider-modal').classList.add('hidden');
+}
+
+async function saveSliderItem(e) {
+    e.preventDefault();
+    
+    const imageUrl = document.getElementById('s-image').value;
+    
+    const sliderData = {
+        id: editingSliderId !== null ? LOCAL_SLIDER_IMAGES[editingSliderId].id : Date.now().toString(),
+        url: imageUrl
+    };
+
+    if (editingSliderId !== null) {
+        LOCAL_SLIDER_IMAGES[editingSliderId] = sliderData;
+    } else {
+        LOCAL_SLIDER_IMAGES.push(sliderData);
+    }
+    
+    updateFuckingStatus('LOCAL_UPDATE', 'PENDING', 'Slider saved locally. Click UPDATE to publish.');
+    renderAdminSlider();
+    closeSliderModal();
+}
+
+window.deleteSliderItem = async function(index) {
+    if (confirm('Delete this slider image?')) {
+        LOCAL_SLIDER_IMAGES.splice(index, 1);
+        updateFuckingStatus('LOCAL_UPDATE', 'PENDING', 'Slider deleted locally. Click UPDATE to publish.');
+        renderAdminSlider();
+    }
+}
+
+function renderAdminOrders() {
+    const container = document.getElementById('admin-order-list');
+    if (!container) return;
+
+    if (ORDERS.length === 0) {
+        container.innerHTML = '<p class="text-center text-zinc-500 py-10">No orders yet.</p>';
+        return;
+    }
+
+    container.innerHTML = ORDERS.map(order => `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-4">
+            <div class="flex justify-between items-start mb-4">
+                <div>
+                    <h4 class="font-bold text-lg">Order #${order.id.toString().slice(-6)}</h4>
+                    <p class="text-xs text-zinc-500">${new Date(order.date).toLocaleString()}</p>
+                </div>
+                <span class="px-3 py-1 bg-emerald-900/30 text-emerald-400 text-xs font-bold uppercase tracking-widest rounded-full border border-emerald-900/50">
+                    Confirmed
+                </span>
+            </div>
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <p class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Customer Info</p>
+                    <p class="font-bold">${order.customer.name}</p>
+                    <p class="text-sm text-zinc-400">${order.customer.email}</p>
+                    ${order.customer.whatsapp ? `<p class="text-sm text-zinc-400">WhatsApp: ${order.customer.whatsapp}</p>` : ''}
+                </div>
+                <div>
+                    <p class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Items</p>
+                    <div class="space-y-1">
+                        ${order.items.map(item => `
+                            <div class="flex justify-between text-sm">
+                                <span>${item.name} x${item.quantity}</span>
+                                <span class="font-bold">Tk ${item.price * item.quantity}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>
+        </div>
+    `).join('');
+}
+
+function renderAdminUsers() {
+    const container = document.getElementById('admin-user-list');
+    if (!container) return;
+    if (USERS.length === 0) {
+        container.innerHTML = '<p class="text-center text-zinc-500 py-10">No users yet.</p>';
+        return;
+    }
+    container.innerHTML = `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <table class="w-full text-left text-sm">
+                <thead><tr class="text-zinc-500 uppercase tracking-widest text-[10px] border-b border-zinc-800"><th class="pb-4">Name</th><th class="pb-4">Email</th><th class="pb-4">Phone</th></tr></thead>
+                <tbody>${USERS.map(c => `<tr class="border-b border-zinc-800 last:border-0"><td class="py-4 font-bold">${c.name}</td><td class="py-4 text-zinc-400">${c.email}</td><td class="py-4 text-zinc-400">${c.phone || 'N/A'}</td></tr>`).join('')}</tbody>
+            </table>
+        </div>
+    `;
+}

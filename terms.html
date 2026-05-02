@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Terms of Service</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#2563eb',
+                    },
+                    animation: {
+                        'shimmer': 'shimmer 2s infinite linear',
+                        'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        shimmer: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100%)' },
+                        },
+                        'fade-in-up': {
+                            '0%': { opacity: 0, transform: 'translateY(20px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-black text-zinc-100 font-sans selection:bg-primary selection:text-white pb-20 md:pb-0">
+
+    <!-- Top Bar -->
+    <div class="bg-black py-2 border-b border-zinc-900 relative overflow-hidden">
+        <div class="container mx-auto px-4 text-center relative z-10">
+            <p class="text-[10px] md:text-sm font-bold text-emerald-500 tracking-wide">
+                Trusted by 10000+ Users
+            </p>
+        </div>
+    </div>
+
+    <!-- Header -->
+    <header id="main-header" class="sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-black py-3 border-b border-zinc-900">
+        <div class="container mx-auto px-4 flex items-center justify-between gap-4">
+            <div class="flex items-center">
+                <button id="menu-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <h1 class="text-2xl md:text-3xl font-black tracking-tighter cursor-pointer flex items-center absolute left-1/2 -translate-x-1/2">
+                <a href="index.html" class="flex items-center gap-2">
+                    <svg viewBox="0 0 512 512" class="w-10 h-10 rounded-xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="logoBg" cx="50%" cy="50%" r="70%">
+                                <stop offset="0%" stop-color="#001489" />
+                                <stop offset="100%" stop-color="#000214" />
+                            </radialGradient>
+                        </defs>
+                        <rect width="512" height="512" fill="url(#logoBg)" />
+                        <path d="M390 96 L256 96 A 160 160 0 0 0 256 416 L390 416 L390 316 L196 316 L196 286 L330 286 L330 226 L196 226 L196 196 L390 196 Z" fill="#ffffff" />
+                    </svg>
+                    <span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
+                </a>
+            </h1>
+
+            <div class="flex items-center gap-2 md:gap-4 flex-1 justify-end">
+                <button id="search-toggle-mobile" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="search" class="w-6 h-6"></i>
+                </button>
+                <!-- Desktop Auth -->
+                <div class="hidden md:flex items-center">
+                    <button id="auth-toggle-desktop" class="flex items-center gap-2 px-4 py-1.5 bg-blue-600 border border-blue-500 rounded-full hover:bg-blue-700 transition-all group shadow-lg shadow-blue-600/20">
+                        <div id="auth-desktop-avatar" class="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <span id="auth-desktop-name" class="text-xs font-black text-white uppercase tracking-widest">Login</span>
+                    </button>
+                </div>
+
+                <button id="cart-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors relative">
+                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                    <span id="cart-count" class="hidden absolute top-1 right-1 w-4 h-4 bg-[#2563eb] text-white text-[10px] flex items-center justify-center rounded-full font-bold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="py-20 container mx-auto px-4 max-w-4xl">
+        <h2 class="text-4xl font-black tracking-tighter mb-12">Terms of Service</h2>
+        
+        <div class="bg-zinc-900 border border-zinc-800 p-8 rounded-3xl space-y-8 text-zinc-400 leading-relaxed">
+            <section>
+                <h3 class="text-xl font-bold text-white mb-4">১. সাধারণ শর্তাবলী</h3>
+                <p>EasySub থেকে যেকোনো সার্ভিস ক্রয়ের মাধ্যমে আপনি আমাদের সকল শর্তাবলী মেনে নিচ্ছেন বলে গণ্য হবে। আমাদের সার্ভিসগুলো শুধুমাত্র ব্যক্তিগত ব্যবহারের জন্য, ব্যবসায়িক উদ্দেশ্যে পুনঃবিক্রয় করা নিষিদ্ধ।</p>
+            </section>
+
+            <section>
+                <h3 class="text-xl font-bold text-white mb-4">২. সাবস্ক্রিপশন ডেলিভারি</h3>
+                <p>অর্ডার করার পর সাধারণত ৩০ মিনিট থেকে ২ ঘণ্টার মধ্যে ডেলিভারি দেওয়া হয়। তবে কারিগরি সমস্যার কারণে সর্বোচ্চ ২৪ ঘণ্টা সময় লাগতে পারে। ডেলিভারি ডিটেইলস আপনার হোয়াটসঅ্যাপ নম্বরে পাঠানো হবে।</p>
+            </section>
+
+            <section>
+                <h3 class="text-xl font-bold text-white mb-4">৩. পেমেন্ট</h3>
+                <p>আমরা শুধুমাত্র bKash এবং Nagad পেমেন্ট গ্রহণ করি। পেমেন্ট করার সময় অবশ্যই সঠিক ট্রানজেকশন তথ্য প্রদান করতে হবে। ভুল তথ্য দিলে অর্ডার প্রসেস করতে দেরি হতে পারে।</p>
+            </section>
+
+            <section>
+                <h3 class="text-xl font-bold text-white mb-4">৪. ওয়ারেন্টি এবং সাপোর্ট</h3>
+                <p>প্রতিটি সাবস্ক্রিপশনের সাথে নির্দিষ্ট মেয়াদের ওয়ারেন্টি থাকে। ওয়ারেন্টি পিরিয়ডের মধ্যে কোনো সমস্যা হলে আমরা তা সমাধান করে দেব বা রিপ্লেসমেন্ট প্রদান করব। তবে পাসওয়ার্ড পরিবর্তন বা নিয়ম বহির্ভূত ব্যবহারের কারণে সমস্যা হলে ওয়ারেন্টি প্রযোজ্য হবে না।</p>
+            </section>
+
+            <section>
+                <h3 class="text-xl font-bold text-white mb-4">৫. রিফান্ড পলিসি</h3>
+                <p>যদি আমরা কোনো কারণে আপনাকে সার্ভিস প্রদান করতে ব্যর্থ হই, তবে আপনি রিফান্ড দাবি করতে পারেন। রিফান্ড প্রসেস হতে ৩-৫ কার্যদিবস সময় লাগতে পারে।</p>
+            </section>
+        </div>
+    </main>
+
+    <!-- Footer -->
+
+    <!-- Footer -->
+    <footer class="bg-zinc-950 border-t border-white/5 pt-20 pb-10 relative overflow-hidden">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent"></div>
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+                <div class="col-span-1 md:col-span-1 space-y-6">
+                    <div class="flex items-center gap-2">
+                        <svg viewBox="0 0 512 512" class="w-10 h-10 rounded-xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="logoBg" cx="50%" cy="50%" r="70%">
+                                <stop offset="0%" stop-color="#001489" />
+                                <stop offset="100%" stop-color="#000214" />
+                            </radialGradient>
+                        </defs>
+                        <rect width="512" height="512" fill="url(#logoBg)" />
+                        <path d="M390 96 L256 96 A 160 160 0 0 0 256 416 L390 416 L390 316 L196 316 L196 286 L330 286 L330 226 L196 226 L196 196 L390 196 Z" fill="#ffffff" />
+                    </svg>
+<span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
+                    </div>
+                    <p class="text-zinc-500 text-sm leading-relaxed">
+                        Most trusted digital subscription platform. We provide premium services at the most affordable prices with instant delivery.
+                    </p>
+                    <div class="space-y-2">
+                        <p class="text-zinc-400 text-xs flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-primary"></i>
+                            +8801830036814
+                        </p>
+                        <p class="text-zinc-400 text-xs flex items-center gap-2">
+                            <i data-lucide="mail" class="w-4 h-4 text-primary"></i>
+                            support@easysubbd.com
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Quick Links</h4>
+                    <ul class="space-y-4 text-sm text-zinc-500">
+                        <li><a href="index.html" class="hover:text-primary transition-colors">Home</a></li>
+                        <li><a href="index.html#products" class="hover:text-primary transition-colors">All Subscriptions</a></li>
+                        <li><a href="index.html#faq" class="hover:text-primary transition-colors">Help Center</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Support</h4>
+                    <ul class="space-y-4 text-sm text-zinc-500">
+                        <li><a href="terms.html" class="hover:text-primary transition-colors">Terms of Service</a></li>
+                        <li><a href="privacy.html" class="hover:text-primary transition-colors">Privacy Policy</a></li>
+                        <li><a href="returns.html" class="hover:text-primary transition-colors">Refund Policy</a></li>
+                        <li><a href="shipping.html" class="hover:text-primary transition-colors">Shipping Info</a></li>
+                        <li><a href="about.html" class="hover:text-primary transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Newsletter</h4>
+                    <p class="text-zinc-500 text-sm mb-4">Subscribe to get special offers and updates.</p>
+                    <div class="relative">
+                        <input type="email" id="newsletter-email" placeholder="Email Address" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 pr-12 text-sm focus:outline-none focus:border-primary transition-colors">
+                        <button id="newsletter-btn" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-primary text-white rounded-lg flex items-center justify-center hover:bg-blue-700 transition-colors shadow-lg shadow-primary/20">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
+                <p class="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">
+                    &copy; 2026. All rights reserved.
+                </p>
+                <div class="flex items-center gap-6">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" class="h-4 w-auto opacity-30 grayscale hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" alt="PayPal" loading="lazy" width="80" height="20">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg" class="h-3 w-auto opacity-30 grayscale hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" alt="Visa" loading="lazy" width="60" height="20">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" class="h-5 w-auto opacity-30 grayscale hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" alt="Mastercard" loading="lazy" width="40" height="25">
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modals & Overlays -->
+    
+    <!-- Mobile Menu Overlay -->
+    <div id="mobile-menu" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm menu-close"></div>
+        <div class="absolute top-0 left-0 bottom-0 w-4/5 max-w-sm bg-zinc-950 p-6 shadow-2xl transform -translate-x-full transition-transform duration-300">
+            <div class="flex justify-between items-center mb-10">
+                <h1 class="text-2xl font-black tracking-tighter flex items-center gap-2">
+                    <svg viewBox="0 0 512 512" class="w-10 h-10 rounded-xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="logoBg" cx="50%" cy="50%" r="70%">
+                                <stop offset="0%" stop-color="#001489" />
+                                <stop offset="100%" stop-color="#000214" />
+                            </radialGradient>
+                        </defs>
+                        <rect width="512" height="512" fill="url(#logoBg)" />
+                        <path d="M390 96 L256 96 A 160 160 0 0 0 256 416 L390 416 L390 316 L196 316 L196 286 L330 286 L330 226 L196 226 L196 196 L390 196 Z" fill="#ffffff" />
+                    </svg>
+<span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
+                </h1>
+                <button class="menu-close"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div class="p-6 border-b border-zinc-900">
+                <div id="login-toggle-mobile" class="group cursor-pointer block">
+                    <div class="flex items-center gap-2 px-4 py-3 bg-blue-600 border border-blue-500 rounded-full shadow-lg shadow-blue-600/20 transition-all hover:bg-blue-700">
+                        <div id="auth-user-avatar" class="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p id="auth-user-name" class="text-xs font-black text-white uppercase tracking-widest">Login</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <nav class="flex flex-col gap-6 text-lg font-medium p-6">
+                <a href="index.html" class="menu-close hover:text-primary flex items-center gap-3"><i data-lucide="home" class="w-5 h-5"></i> Home</a>
+                <a href="index.html#products" class="menu-close hover:text-primary flex items-center gap-3"><i data-lucide="shopping-bag" class="w-5 h-5"></i> All Subscriptions</a>
+                <a href="index.html#faq" class="menu-close hover:text-primary flex items-center gap-3"><i data-lucide="help-circle" class="w-5 h-5"></i> Help Center</a>
+                <button id="status-toggle-mobile" class="menu-close text-left hover:text-primary flex items-center gap-3"><i data-lucide="clipboard-list" class="w-5 h-5"></i> Orders</button>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm cart-close"></div>
+        <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
+            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your Cart (<span id="cart-count-sidebar">0</span>)
+                </h3>
+                <button class="cart-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-6">
+                <!-- Cart items will be injected by JS -->
+            </div>
+
+            <div class="p-6 border-t border-zinc-900 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
+                    <span id="cart-total" class="text-2xl font-black text-primary">Tk 0</span>
+                </div>
+                <button id="go-to-checkout" class="w-full py-5 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20">
+                    Checkout Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Overlay -->
+    <div id="search-overlay" class="fixed inset-0 z-[100] hidden bg-black/95 backdrop-blur-xl p-6">
+        <div class="max-w-4xl mx-auto pt-20">
+            <div class="flex justify-between items-center mb-12">
+                <h2 class="text-4xl font-black tracking-tighter italic">Search Services</h2>
+                <button id="search-close" class="p-2 hover:bg-zinc-900 rounded-full transition-colors"><i data-lucide="x" class="w-8 h-8"></i></button>
+            </div>
+            <div class="relative mb-12">
+                <i data-lucide="search" class="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-zinc-500"></i>
+                <input type="text" id="search-input" class="w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 pl-16 text-2xl focus:outline-none focus:border-primary transition-colors" placeholder="What are you looking for?">
+            </div>
+            <div id="search-results" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Search results will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Modal -->
+    <div id="status-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm status-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-zinc-950 p-8 rounded-3xl border border-white/10 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black tracking-tighter flex items-center gap-3">
+                    <i data-lucide="clipboard-check" class="w-6 h-6 text-primary"></i> Orders
+                </h3>
+                <button class="status-close"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="order-list" class="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                <!-- Orders will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Login / Sign Up Modal -->
+    <div id="login-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm login-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-zinc-950 p-8 rounded-3xl border border-white/10 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h3 id="auth-title" class="text-2xl font-black tracking-tighter">Welcome Back</h3>
+                    <p id="auth-subtitle" class="text-zinc-500 text-xs font-bold uppercase tracking-widest mt-1">Login to your account</p>
+                </div>
+                <button class="login-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <form id="auth-form" class="space-y-4">
+                <div id="signup-fields" class="hidden space-y-4">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Full Name</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="text" id="auth-name" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="Your Name">
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Email or Phone Number</label>
+                    <div class="relative">
+                        <i data-lucide="mail" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                        <input type="text" id="auth-identifier" required class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="Email or Phone">
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                        <input type="password" id="auth-password" required class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20 mt-4 group">
+                    <span class="flex items-center justify-center gap-2">
+                        Continue <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </span>
+                </button>
+            </form>
+            
+            <div class="mt-8 pt-6 border-t border-zinc-900 text-center">
+                <p id="auth-switch-text" class="text-zinc-500 text-sm">
+                    Don't have an account? <button id="auth-switch-btn" class="text-primary font-bold hover:underline">Sign Up</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Sidebar -->
+    <div id="filter-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm filter-close"></div>
+        <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
+            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="filter" class="w-5 h-5 text-primary"></i> Filter Products
+                </h3>
+                <button class="filter-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="flex-grow overflow-y-auto p-6 space-y-8">
+                <!-- Sort Section -->
+                <div class="space-y-4">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Sort By Price</label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <button class="sort-btn p-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-xs font-bold hover:border-primary transition-all flex flex-col items-center gap-2" data-sort="low">
+                            <i data-lucide="trending-up" class="w-4 h-4"></i>
+                            Low to High
+                        </button>
+                        <button class="sort-btn p-4 bg-zinc-900 border border-zinc-800 rounded-2xl text-xs font-bold hover:border-primary transition-all flex flex-col items-center gap-2" data-sort="high">
+                            <i data-lucide="trending-down" class="w-4 h-4"></i>
+                            High to Low
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Price Range Section -->
+                <div class="space-y-4">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Price Range (Tk)</label>
+                    <div class="flex items-center gap-3">
+                        <div class="relative flex-1">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-xs">Min</span>
+                            <input type="number" id="min-price" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 text-sm focus:outline-none focus:border-primary transition-colors" placeholder="0">
+                        </div>
+                        <span class="text-zinc-700">—</span>
+                        <div class="relative flex-1">
+                            <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-xs">Max</span>
+                            <input type="number" id="max-price" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 text-sm focus:outline-none focus:border-primary transition-colors" placeholder="5000">
+                        </div>
+                    </div>
+                </div>
+
+
+            </div>
+
+            <div class="p-6 border-t border-zinc-900 grid grid-cols-2 gap-4">
+                <button id="reset-filters" class="py-4 bg-zinc-900 border border-zinc-800 text-zinc-400 font-black uppercase tracking-widest rounded-2xl hover:bg-zinc-800 transition-all">
+                    Reset
+                </button>
+                <button id="apply-filters" class="py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20">
+                    Apply
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Account Info Modal -->
+    <div id="account-modal" class="fixed inset-0 z-[110] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm account-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-zinc-950 p-8 rounded-3xl border border-zinc-900 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black tracking-tighter">Account Information</h3>
+                <button class="account-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <div class="space-y-6">
+                <!-- Profile Display -->
+                <div class="flex items-center gap-4 p-6 bg-zinc-900/50 border border-zinc-800 rounded-2xl">
+                    <div id="account-avatar-large" class="w-20 h-20 bg-primary rounded-2xl flex items-center justify-center text-3xl font-black text-white">
+                        U
+                    </div>
+                    <div>
+                        <h4 id="account-name-display" class="text-xl font-bold text-zinc-100">User Name</h4>
+                        <p id="account-email-display" class="text-sm text-zinc-500">user@example.com</p>
+                    </div>
+                </div>
+
+                <!-- Edit Profile Form -->
+                <form id="account-edit-form" class="space-y-4">
+                    <h5 class="text-[10px] font-bold uppercase tracking-widest text-zinc-500 border-b border-zinc-800 pb-2">Edit Profile</h5>
+                    
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Full Name</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="text" id="edit-account-name" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Email Address</label>
+                        <div class="relative">
+                            <i data-lucide="mail" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="email" id="edit-account-email" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Phone Number</label>
+                        <div class="relative">
+                            <i data-lucide="phone" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="tel" id="edit-account-phone" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="+880...">
+                        </div>
+                    </div>
+
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">New Password (leave blank to keep current)</label>
+                        <div class="relative">
+                            <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="password" id="edit-account-password" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="••••••••">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="w-full py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20 mt-4">
+                        Save Changes
+                    </button>
+                </form>
+
+                <div class="space-y-4 pt-4 border-t border-zinc-800">
+                    <h5 class="text-[10px] font-bold uppercase tracking-widest text-zinc-500">Recent Orders</h5>
+                    <div id="account-orders-list" class="max-h-[200px] overflow-y-auto pr-2 space-y-3">
+                        <!-- Orders will be injected by JS -->
+                    </div>
+                </div>
+
+                <button id="logout-btn" class="w-full py-4 bg-zinc-900 border border-zinc-800 text-red-500 font-black uppercase tracking-widest rounded-2xl hover:bg-red-500 hover:text-white hover:border-red-500 transition-all">
+                    Logout Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Actions -->
+    <div class="fixed bottom-20 md:bottom-8 right-6 z-[100] flex flex-col items-end gap-4">
+        <!-- Back to Top Button -->
+        <button id="back-to-top" class="w-12 h-12 bg-white/5 backdrop-blur-2xl border border-white/10 text-white rounded-full flex items-center justify-center shadow-2xl opacity-0 translate-y-10 pointer-events-none transition-all duration-500 hover:bg-white/10 hover:scale-110 active:scale-95 group">
+            <i data-lucide="chevron-up" class="w-6 h-6 group-hover:-translate-y-1 transition-transform"></i>
+        </button>
+
+        <!-- WhatsApp Floating Button -->
+        <a href="https://wa.me/8801830036814" target="_blank" class="group">
+            <div class="relative flex items-center bg-white/5 backdrop-blur-2xl border border-white/10 p-1.5 pr-5 rounded-full shadow-2xl hover:bg-white/10 transition-all duration-500 hover:scale-105 active:scale-95">
+                <div class="w-10 h-10 bg-[#25D366] rounded-full flex items-center justify-center shadow-lg relative z-10 transition-transform group-hover:rotate-[360deg] duration-700">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.335-1.662c1.72.937 3.659 1.435 5.63 1.435h.008c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                    </svg>
+                    <div class="absolute -top-1 -right-1 w-3 h-3 bg-white border-2 border-[#25D366] rounded-full animate-ping"></div>
+                    <div class="absolute -top-1 -right-1 w-3 h-3 bg-white border-2 border-[#25D366] rounded-full"></div>
+                </div>
+                <div class="ml-3 flex flex-col leading-tight transition-opacity">
+                    <span class="text-[10px] text-[#25D366] font-bold uppercase tracking-wider">Live</span>
+                    <span class="text-xs font-black text-white uppercase tracking-tighter">Message Us</span>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <script src="/js/api-mock.js"></script>
+    <script src="/js/script.js"></script>
+    <script>
+        // Disable right-click
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+    </script>
+</body>
+</html>

@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Details | EasySub</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { background-color: #09090b; color: #f4f4f5; font-family: 'Inter', sans-serif; }
+        .glass { background: rgba(255, 255, 255, 0.03); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .variant-btn.active { border-color: #2563eb; background: rgba(37, 99, 235, 0.1); color: #2563eb; }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#2563eb',
+                    },
+                    animation: {
+                        'shimmer': 'shimmer 2s infinite linear',
+                        'fade-in-up': 'fade-in-up 0.5s ease-out forwards',
+                        'fade-in': 'fade-in 0.5s ease-out forwards',
+                    },
+                    keyframes: {
+                        shimmer: {
+                            '0%': { transform: 'translateX(-100%)' },
+                            '100%': { transform: 'translateX(100%)' },
+                        },
+                        'fade-in-up': {
+                            '0%': { opacity: 0, transform: 'translateY(20px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' },
+                        },
+                        'fade-in': {
+                            '0%': { opacity: 0 },
+                            '100%': { opacity: 1 },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans">
+    <!-- Header -->
+    <header id="main-header" class="sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-black py-3 border-b border-zinc-900">
+        <div class="container mx-auto px-4 flex items-center justify-between gap-4">
+            <div class="flex items-center">
+                <button id="menu-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="menu" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <h1 class="text-2xl md:text-3xl font-black tracking-tighter cursor-pointer flex items-center absolute left-1/2 -translate-x-1/2">
+                <a href="/index.html" class="flex items-center gap-2">
+                    <svg viewBox="0 0 512 512" class="w-10 h-10 rounded-xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="logoBg" cx="50%" cy="50%" r="70%">
+                                <stop offset="0%" stop-color="#001489" />
+                                <stop offset="100%" stop-color="#000214" />
+                            </radialGradient>
+                        </defs>
+                        <rect width="512" height="512" fill="url(#logoBg)" />
+                        <path d="M390 96 L256 96 A 160 160 0 0 0 256 416 L390 416 L390 316 L196 316 L196 286 L330 286 L330 226 L196 226 L196 196 L390 196 Z" fill="#ffffff" />
+                    </svg>
+<span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
+                </a>
+            </h1>
+
+            <div class="flex items-center gap-2 md:gap-4 flex-1 justify-end">
+                <button id="search-toggle-mobile" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="search" class="w-6 h-6"></i>
+                </button>
+                <!-- Desktop Auth -->
+                <div class="hidden md:flex items-center">
+                    <button id="auth-toggle-desktop" class="flex items-center gap-2 px-4 py-1.5 bg-blue-600 border border-blue-500 rounded-full hover:bg-blue-700 transition-all group shadow-lg shadow-blue-600/20">
+                        <div id="auth-desktop-avatar" class="w-6 h-6 bg-white/20 rounded-full flex items-center justify-center text-white group-hover:scale-110 transition-transform">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                        <span id="auth-desktop-name" class="text-xs font-black text-white uppercase tracking-widest">Login</span>
+                    </button>
+                </div>
+
+                <button id="cart-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors relative">
+                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                    <span id="cart-count" class="hidden absolute top-1 right-1 w-4 h-4 bg-[#2563eb] text-white text-[10px] flex items-center justify-center rounded-full font-bold">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="pt-24 pb-20 px-4 max-w-7xl mx-auto">
+        <div id="product-detail-container" class="grid lg:grid-cols-2 gap-12 animate-fade-in">
+            <!-- Loading State -->
+            <div class="col-span-full flex flex-col items-center justify-center py-20 gap-4">
+                <div class="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
+                <p class="text-zinc-500 font-bold uppercase tracking-widest text-xs">Loading Product...</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-zinc-950 border-t border-white/5 pt-20 pb-10 relative overflow-hidden mt-20">
+        <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent"></div>
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+                <div class="col-span-1 md:col-span-1 space-y-6">
+                    <div class="flex items-center gap-2">
+                        <svg viewBox="0 0 512 512" class="w-10 h-10 rounded-xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
+                        <defs>
+                            <radialGradient id="logoBg" cx="50%" cy="50%" r="70%">
+                                <stop offset="0%" stop-color="#001489" />
+                                <stop offset="100%" stop-color="#000214" />
+                            </radialGradient>
+                        </defs>
+                        <rect width="512" height="512" fill="url(#logoBg)" />
+                        <path d="M390 96 L256 96 A 160 160 0 0 0 256 416 L390 416 L390 316 L196 316 L196 286 L330 286 L330 226 L196 226 L196 196 L390 196 Z" fill="#ffffff" />
+                    </svg>
+<span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
+                    </div>
+                    <p class="text-zinc-500 text-sm leading-relaxed">
+                        Most trusted digital subscription platform. We provide premium services at the most affordable prices with instant delivery.
+                    </p>
+                    <div class="space-y-2">
+                        <p class="text-zinc-400 text-xs flex items-center gap-2">
+                            <i data-lucide="phone" class="w-4 h-4 text-primary"></i>
+                            +8801830036814
+                        </p>
+                        <p class="text-zinc-400 text-xs flex items-center gap-2">
+                            <i data-lucide="mail" class="w-4 h-4 text-primary"></i>
+                            support@easysubbd.com
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Quick Links</h4>
+                    <ul class="space-y-4 text-sm text-zinc-500">
+                        <li><a href="/index.html" class="hover:text-primary transition-colors">Home</a></li>
+                        <li><a href="/index.html#products" class="hover:text-primary transition-colors">All Subscriptions</a></li>
+                        <li><a href="/index.html#faq" class="hover:text-primary transition-colors">Help Center</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Support</h4>
+                    <ul class="space-y-4 text-sm text-zinc-500">
+                        <li><a href="/terms.html" class="hover:text-primary transition-colors">Terms of Service</a></li>
+                        <li><a href="/privacy.html" class="hover:text-primary transition-colors">Privacy Policy</a></li>
+                        <li><a href="/returns.html" class="hover:text-primary transition-colors">Refund Policy</a></li>
+                        <li><a href="/shipping.html" class="hover:text-primary transition-colors">Shipping Info</a></li>
+                        <li><a href="/about.html" class="hover:text-primary transition-colors">Contact Us</a></li>
+                    </ul>
+                </div>
+
+                <div>
+                    <h4 class="text-white font-bold uppercase tracking-widest text-xs mb-6">Newsletter</h4>
+                    <p class="text-zinc-500 text-sm mb-4">Subscribe to get special offers and updates.</p>
+                    <div class="relative">
+                        <input type="email" id="newsletter-email" placeholder="Email Address" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl p-4 pr-12 text-sm focus:outline-none focus:border-primary transition-colors">
+                        <button id="newsletter-btn" class="absolute right-2 top-1/2 -translate-y-1/2 w-10 h-10 bg-primary text-white rounded-lg flex items-center justify-center hover:bg-blue-700 transition-colors shadow-lg shadow-primary/20">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pt-10 border-t border-white/5 flex flex-col md:flex-row justify-between items-center gap-6">
+                <p class="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">
+                    &copy; 2026. All rights reserved.
+                </p>
+                <div class="flex items-center gap-6">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" class="h-4 w-auto opacity-30 grayscale hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" alt="PayPal" loading="lazy" width="80" height="20">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/5/5e/Visa_Inc._logo.svg" class="h-3 w-auto opacity-30 grayscale hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" alt="Visa" loading="lazy" width="60" height="20">
+                    <img src="https://upload.wikimedia.org/wikipedia/commons/2/2a/Mastercard-logo.svg" class="h-5 w-auto opacity-30 grayscale hover:grayscale-0 hover:opacity-100 transition-all cursor-pointer" alt="Mastercard" loading="lazy" width="40" height="25">
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Modals & Overlays -->
+    
+    <!-- Floating Actions -->
+    <div class="fixed bottom-20 md:bottom-8 right-6 z-[100] flex flex-col items-end gap-4">
+        <!-- Back to Top Button -->
+        <button id="back-to-top" class="w-12 h-12 bg-white/5 backdrop-blur-2xl border border-white/10 text-white rounded-full flex items-center justify-center shadow-2xl opacity-0 translate-y-10 pointer-events-none transition-all duration-500 hover:bg-white/10 hover:scale-110 active:scale-95 group">
+            <i data-lucide="chevron-up" class="w-6 h-6 group-hover:-translate-y-1 transition-transform"></i>
+        </button>
+
+        <!-- WhatsApp Floating Button -->
+        <a href="https://wa.me/8801830036814" target="_blank" class="group">
+            <div class="relative flex items-center bg-white/5 backdrop-blur-2xl border border-white/10 p-1.5 pr-5 rounded-full shadow-2xl hover:bg-white/10 transition-all duration-500 hover:scale-105 active:scale-95">
+                <div class="w-10 h-10 bg-[#25D366] rounded-full flex items-center justify-center shadow-lg relative z-10 transition-transform group-hover:rotate-[360deg] duration-700">
+                    <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L0 24l6.335-1.662c1.72.937 3.659 1.435 5.63 1.435h.008c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+                    </svg>
+                    <div class="absolute -top-1 -right-1 w-3 h-3 bg-white border-2 border-[#25D366] rounded-full animate-ping"></div>
+                    <div class="absolute -top-1 -right-1 w-3 h-3 bg-white border-2 border-[#25D366] rounded-full"></div>
+                </div>
+                <div class="ml-3 flex flex-col leading-tight transition-opacity">
+                    <span class="text-[10px] text-[#25D366] font-bold uppercase tracking-wider">Live</span>
+                    <span class="text-xs font-black text-white uppercase tracking-tighter">Message Us</span>
+                </div>
+            </div>
+        </a>
+    </div>
+
+    <script src="/js/api-mock.js"></script>
+    <script src="/js/script.js"></script>
+    <script>
+        // Product Page Specific Logic
+        document.addEventListener('DOMContentLoaded', () => {
+            const urlParams = new URLSearchParams(window.location.search);
+            let productIdOrSlug = urlParams.get('id');
+            
+            if (!productIdOrSlug) {
+                const pathParts = window.location.pathname.split('/');
+                if (pathParts.length > 2 && pathParts[1] === 'product') {
+                    productIdOrSlug = pathParts[2];
+                }
+            }
+
+            if (productIdOrSlug) {
+                // Initialize page
+                try {
+                    renderProductDetail(productIdOrSlug);
+                } catch (e) {
+                    console.error('Error rendering product:', e);
+                    const container = document.getElementById('product-detail-container');
+                    if (container) container.innerHTML = '<div class="col-span-full text-center py-20 px-6 bg-zinc-900 rounded-3xl border border-white/5"><h2 class="text-2xl font-bold mb-4">Error loading product data</h2><p class="text-zinc-500 mb-8">This might be due to a slow connection or an invalid product ID.</p><a href="index.html" class="px-8 py-4 bg-primary text-white rounded-2xl font-bold uppercase tracking-widest text-xs inline-block">Back to Dashboard</a></div>';
+                }
+
+                if (typeof incrementViewCount === 'function') {
+                    const checkAndIncrement = () => {
+                        if (typeof PRODUCTS !== 'undefined' && PRODUCTS.length > 0) {
+                            const product = PRODUCTS.find(p => p.id.toString() === productIdOrSlug.toString() || p.slug === productIdOrSlug);
+                            if (product) incrementViewCount(product.id);
+                        } else {
+                            setTimeout(checkAndIncrement, 1000);
+                        }
+                    };
+                    checkAndIncrement();
+                }
+            } else {
+                window.location.href = '/index.html';
+            }
+        });
+
+        async function renderProductDetail(idOrSlug) {
+            const container = document.getElementById('product-detail-container');
+            if (!container) return;
+
+            // Wait for data to be loaded in script.js
+            if (typeof IS_DATA_LOADED === 'undefined' || !IS_DATA_LOADED) {
+                // If we reach here, PRODUCTS is likely still loading or failed.
+                if (!window._renderRetries) window._renderRetries = 0;
+                window._renderRetries++;
+                
+                if (window._renderRetries > 20) { // 10 seconds total
+                    container.innerHTML = `
+                        <div class="col-span-full text-center py-20 px-6 bg-zinc-900 rounded-3xl border border-white/5">
+                            <h2 class="text-2xl font-bold mb-4">Connection Issues</h2>
+                            <p class="text-zinc-500 mb-8">We are having trouble loading the direct product data. Please check your internet connection.</p>
+                            <button onclick="location.reload()" class="px-8 py-4 bg-primary text-white rounded-2xl font-bold uppercase tracking-widest text-xs inline-block">Retry Loading</button>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                setTimeout(() => renderProductDetail(idOrSlug), 500);
+                return;
+            }
+
+            const product = PRODUCTS.find(p => (p.id && p.id.toString() === idOrSlug.toString()) || (p.slug && p.slug === idOrSlug));
+            if (!product) {
+                console.error('Product not found in product.html:', idOrSlug, 'PRODUCTS:', PRODUCTS);
+                container.innerHTML = '<div class="col-span-full text-center py-20"><h2 class="text-2xl font-bold">Product not found</h2><a href="/index.html" class="text-primary hover:underline mt-4 inline-block">Back to Home</a></div>';
+                return;
+            }
+
+            const variants = product.variants && product.variants.length > 0 ? product.variants : [{ name: 'Default', price: product.price || 0 }];
+            let selectedVariantIndex = product.defaultVariantIndex || 0;
+
+            const renderContent = () => {
+                const selectedVariant = variants[selectedVariantIndex];
+                container.innerHTML = `
+                    <!-- Product Image -->
+                    <div class="space-y-6">
+                        <div class="aspect-square bg-zinc-900 rounded-3xl overflow-hidden border border-white/10 group">
+                            <img src="${product.image}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700" alt="${product.name}" loading="lazy">
+                        </div>
+                    </div>
+
+                    <!-- Product Info -->
+                    <div class="space-y-8">
+                        <div>
+                            ${product.badge ? `<span class="inline-block px-3 py-1 bg-blue-600 text-white text-[10px] font-black uppercase tracking-widest rounded-full mb-4">${product.badge}</span>` : ''}
+                            <h1 class="text-3xl md:text-5xl font-black tracking-tighter mb-4">${product.name}</h1>
+                        </div>
+
+                        <div class="space-y-4">
+                            <h3 class="text-xs font-black uppercase tracking-widest text-zinc-500">Select Variant</h3>
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                                ${variants.map((v, i) => `
+                                    <button onclick="selectVariant(${i})" class="variant-btn p-4 border border-white/10 rounded-2xl text-center transition-all hover:border-primary ${selectedVariantIndex === i ? 'active' : ''}">
+                                        <p class="text-sm font-bold uppercase tracking-widest">${v.name}</p>
+                                    </button>
+                                `).join('')}
+                            </div>
+                        </div>
+
+                        <div class="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center gap-6">
+                            <div class="text-center sm:text-left">
+                                <p class="text-xs font-black uppercase tracking-widest text-zinc-500 mb-1">Total Price</p>
+                                <p class="text-4xl font-black text-primary">Tk ${selectedVariant.price} / ${selectedVariant.name}</p>
+                            </div>
+                            <button onclick="handleAddToCart('${product.id}', ${selectedVariantIndex})" class="w-full sm:flex-1 py-5 bg-white text-black font-black uppercase tracking-widest rounded-2xl hover:bg-primary hover:text-white transition-all duration-300 transform hover:scale-[1.02] active:scale-95 shadow-xl shadow-white/5">
+                                Add to Cart
+                            </button>
+                        </div>
+                        
+                        <div class="p-6 bg-zinc-900/80 border border-white/10 rounded-3xl shadow-2xl relative overflow-hidden group/desc">
+                            <div class="absolute top-0 left-0 w-1 h-full bg-blue-600"></div>
+                            <h3 class="text-[10px] font-black uppercase tracking-widest text-blue-500 mb-4 flex items-center gap-2">
+                                <i data-lucide="list" class="w-4 h-4"></i> Package Features & Details
+                            </h3>
+                            <div id="desc-wrapper" class="relative">
+                                <div id="desc-content" class="text-zinc-200 text-sm md:text-base leading-relaxed font-medium selection:bg-blue-500/30">
+                                    ${(product.description || 'No description available.').replace(/\n/g, '<br>')}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Features -->
+                        <div class="grid grid-cols-2 gap-4 pt-8">
+                            <div class="p-4 bg-zinc-900/50 rounded-2xl border border-white/5 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-blue-500/10 rounded-xl flex items-center justify-center text-blue-500">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                </div>
+                                <span class="text-xs font-bold uppercase tracking-widest">Secure Access</span>
+                            </div>
+                            <div class="p-4 bg-zinc-900/50 rounded-2xl border border-white/5 flex items-center gap-3">
+                                <div class="w-10 h-10 bg-emerald-500/10 rounded-xl flex items-center justify-center text-emerald-500">
+                                    <i data-lucide="zap" class="w-5 h-5"></i>
+                                </div>
+                                <span class="text-xs font-bold uppercase tracking-widest">Instant Delivery</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
+            };
+
+            window.selectVariant = (index) => {
+                selectedVariantIndex = index;
+                renderContent();
+            };
+
+            window.handleAddToCart = (prodId, varIndex) => {
+                // We need to call addToCart from script.js but with specific variant
+                const product = PRODUCTS.find(p => p.id.toString() === prodId.toString());
+                const variants = product.variants && product.variants.length > 0 ? product.variants : [{ name: 'Default', price: product.price || 0 }];
+                const variant = variants[varIndex];
+
+                const cartItem = { 
+                    ...product, 
+                    variant: variant.name,
+                    price: variant.price,
+                    variantIndex: varIndex,
+                    id: `${prodId}-${varIndex}` 
+                };
+                
+                const existing = cart.find(item => item.id === cartItem.id);
+                if (existing) {
+                    existing.quantity += 1;
+                } else {
+                    cart.push({ ...cartItem, quantity: 1 });
+                }
+                
+                saveCart();
+                updateCartUI();
+                showToast('Added to cart!');
+                openCart();
+            };
+
+            renderContent();
+        }
+    </script>
+
+
+    <!-- Modals & Sidebars -->
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm cart-close"></div>
+        <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
+            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your Cart (<span id="cart-count-sidebar">0</span>)
+                </h3>
+                <button class="cart-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-6">
+                <!-- Cart items will be injected by JS -->
+            </div>
+
+            <div class="p-6 border-t border-zinc-900 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
+                    <span id="cart-total" class="text-2xl font-black text-primary">Tk 0</span>
+                </div>
+                <button id="go-to-checkout" class="w-full py-5 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20">
+                    Checkout Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Overlay -->
+    <div id="search-overlay" class="fixed inset-0 z-[100] hidden bg-black/95 backdrop-blur-xl p-6">
+        <div class="max-w-4xl mx-auto pt-20">
+            <div class="flex justify-between items-center mb-12">
+                <h2 class="text-4xl font-black tracking-tighter italic">Search Services</h2>
+                <button id="search-close" class="p-2 hover:bg-zinc-900 rounded-full transition-colors"><i data-lucide="x" class="w-8 h-8"></i></button>
+            </div>
+            <div class="relative mb-12">
+                <i data-lucide="search" class="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-zinc-500"></i>
+                <input type="text" id="search-input" class="w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 pl-16 text-2xl focus:outline-none focus:border-primary transition-colors" placeholder="What are you looking for?">
+            </div>
+            <div id="search-results" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Search results will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Orders Modal -->
+    <div id="status-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm status-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-zinc-950 p-8 rounded-3xl border border-white/10 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black tracking-tighter flex items-center gap-3">
+                    <i data-lucide="clipboard-check" class="w-6 h-6 text-primary"></i> Orders
+                </h3>
+                <button class="status-close"><i data-lucide="x" class="w-6 h-6"></i></button>
+            </div>
+            <div id="order-list" class="space-y-4 max-h-[400px] overflow-y-auto pr-2">
+                <!-- Orders will be injected by JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Login / Sign Up Modal -->
+    <div id="login-modal" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm login-close"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-zinc-950 p-8 rounded-3xl border border-white/10 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <div>
+                    <h3 id="auth-title" class="text-2xl font-black tracking-tighter">Welcome Back</h3>
+                    <p id="auth-subtitle" class="text-zinc-500 text-xs font-bold uppercase tracking-widest mt-1">Login to your account</p>
+                </div>
+                <button class="login-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <form id="auth-form" class="space-y-4">
+                <div id="signup-fields" class="hidden space-y-4">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Full Name</label>
+                        <div class="relative">
+                            <i data-lucide="user" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="text" id="auth-name" class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="Your Name">
+                        </div>
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Email or Phone Number</label>
+                    <div class="relative">
+                        <i data-lucide="mail" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                        <input type="text" id="auth-identifier" required class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="Email or Phone">
+                    </div>
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Password</label>
+                    <div class="relative">
+                        <i data-lucide="lock" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                        <input type="password" id="auth-password" required class="w-full bg-zinc-900 border border-zinc-800 rounded-2xl p-4 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="••••••••">
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20 mt-4 group">
+                    <span class="flex items-center justify-center gap-2">
+                        Continue <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition-transform"></i>
+                    </span>
+                </button>
+            </form>
+            
+            <div class="mt-8 pt-6 border-t border-zinc-900 text-center">
+                <p id="auth-switch-text" class="text-zinc-500 text-sm">
+                    Don't have an account? <button id="auth-switch-btn" class="text-primary font-bold hover:underline">Sign Up</button>
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Mobile Menu Sidebar -->
+    <div id="mobile-menu" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-md menu-close"></div>
+        <div class="absolute top-0 left-0 bottom-0 w-full max-w-xs bg-zinc-950 flex flex-col shadow-2xl transform -translate-x-full transition-transform duration-300 border-r border-white/5">
+            <div class="p-8 border-b border-white/5 flex items-center justify-between bg-zinc-900/50">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 bg-primary rounded-xl flex items-center justify-center shadow-lg shadow-primary/20">
+                        <i data-lucide="zap" class="w-6 h-6 text-white fill-white"></i>
+                    </div>
+                    <span class="text-xl font-black tracking-tighter uppercase italic">Menu</span>
+                </div>
+                <button class="menu-close p-2 hover:bg-white/5 rounded-xl transition-all">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="flex-grow overflow-y-auto py-8">
+                <nav class="px-4 space-y-2">
+                    <a href="index.html" class="flex items-center gap-4 px-6 py-4 text-zinc-400 hover:text-white hover:bg-white/5 rounded-2xl transition-all group">
+                        <i data-lucide="home" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        <span class="font-bold uppercase tracking-[0.2em] text-[10px]">Home</span>
+                    </a>
+                    <a href="index.html#products" class="flex items-center gap-4 px-6 py-4 text-zinc-400 hover:text-white hover:bg-white/5 rounded-2xl transition-all group menu-close">
+                        <i data-lucide="layers" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        <span class="font-bold uppercase tracking-[0.2em] text-[10px]">Products</span>
+                    </a>
+                    <a href="index.html#faq" class="flex items-center gap-4 px-6 py-4 text-zinc-400 hover:text-white hover:bg-white/5 rounded-2xl transition-all group menu-close">
+                        <i data-lucide="help-circle" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        <span class="font-bold uppercase tracking-[0.2em] text-[10px]">Help Center</span>
+                    </a>
+                    <a href="terms.html" class="flex items-center gap-4 px-6 py-4 text-zinc-400 hover:text-white hover:bg-white/5 rounded-2xl transition-all group">
+                        <i data-lucide="shield-check" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                        <span class="font-bold uppercase tracking-[0.2em] text-[10px]">Terms</span>
+                    </a>
+                </nav>
+            </div>
+
+            <div class="p-8 border-t border-white/5 bg-zinc-900/50">
+                <a href="https://wa.me/8801830036814" target="_blank" class="w-full py-4 bg-[#25D366] text-white rounded-2xl font-black uppercase tracking-widest text-[10px] flex items-center justify-center gap-3 shadow-lg shadow-[#25D366]/20 transition-transform active:scale-95">
+                    <i data-lucide="message-circle" class="w-5 h-5 fill-white"></i> Contact Support
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals & Sidebars End -->
+
+    <script>
+        // Disable right-click
+        document.addEventListener('contextmenu', (e) => e.preventDefault());
+    </script>
+</body>
+</html>
