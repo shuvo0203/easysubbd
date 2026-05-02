@@ -168,18 +168,14 @@ window.fetch = async function(url, options) {
             return jsonResponse({ error: "Not found in mock" }, 404);
         };
 
-        if (!isDev) {
-            return handleMock();
-        } else {
-            try {
-                const response = await originalFetch(url, options);
-                if (!response.ok && (response.status === 404 || response.status >= 500)) {
-                    return handleMock();
-                }
-                return response;
-            } catch (e) {
+        try {
+            const response = await originalFetch(url, options);
+            if (!response.ok && (response.status === 404 || response.status >= 500)) {
                 return handleMock();
             }
+            return response;
+        } catch (e) {
+            return handleMock();
         }
     }
     
