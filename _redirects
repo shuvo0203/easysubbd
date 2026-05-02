@@ -1,4 +1,4 @@
 /product/* /product.html 200
-/admin_nesar /assets/admin_nesar/index.html 200
-/admin_nesar/* /assets/admin_nesar/index.html 200
+/admin_nesar /admin_nesar.html 200
+/admin_nesar/* /admin_nesar.html 200
 /* /index.html 200

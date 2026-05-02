@@ -84,10 +84,12 @@ let topPicksSortable = null;
 let allProductsSortable = null;
 
 async function initAdminApp() {
-    await initAdminData();
-    checkAdminAuth();
     setupAdminEventListeners();
-    
+    checkAdminAuth();
+    await initAdminData();
+    // Re-check auth and render after data is loaded to refresh UI
+    checkAdminAuth();
+
     document.body.addEventListener('input', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
             updateFuckingStatus('TYPING', 'SYNCED', 'Field: ' + e.target.id + ' | Value: ' + e.target.value.substring(0, 50) + (e.target.value.length > 50 ? '...' : ''), false);
