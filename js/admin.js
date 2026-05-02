@@ -86,7 +86,13 @@ let allProductsSortable = null;
 async function initAdminApp() {
     setupAdminEventListeners();
     checkAdminAuth();
-    await initAdminData();
+    
+    try {
+        await initAdminData();
+    } catch (e) {
+        console.error('Initial data load failed:', e);
+    }
+    
     // Re-check auth and render after data is loaded to refresh UI
     checkAdminAuth();
 
@@ -180,7 +186,7 @@ function setupAdminEventListeners() {
             const password = document.getElementById('admin-password').value;
             
             try {
-                if (email === 'admin@easysubbd.com' && password === 'Nesar@69') {
+                if (email.toLowerCase().trim() === 'admin@easysubbd.com' && password === 'Nesar@69') {
                     sessionStorage.setItem('isAdmin', 'true');
                     sessionStorage.setItem('adminEmail', email);
                     checkAdminAuth();
@@ -281,6 +287,8 @@ function renderAdminSection() {
     if (currentAdminSection === 'orders') renderAdminOrders();
     if (currentAdminSection === 'slider') renderAdminSlider();
     if (currentAdminSection === 'users') renderAdminUsers();
+    
+    if (window.lucide) window.lucide.createIcons();
 }
 
 // --- Product Management (with Sortable) ---

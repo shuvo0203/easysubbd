@@ -288,14 +288,9 @@ function serveHtml(res, fileName) {
 }
 
 // Routes that should be handled BEFORE static files
-// This prevents conflicts if there are folders with similar names
-app.get(['/admin_nesar', '/admin_nesar/*'], (req, res) => {
-  const adminPath = path.join(__dirname, 'assets', 'admin_nesar', 'index.html');
-  if (fs.existsSync(adminPath)) {
-    res.sendFile(adminPath);
-  } else {
-    res.status(404).send('Admin panel not found');
-  }
+app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar.html', '/admin_nesar/*'], (req, res) => {
+  console.log('[Routing] Serving admin panel for:', req.originalUrl);
+  serveHtml(res, 'admin_nesar.html');
 });
 
 app.get(['/product/:slug', '/product', '/product/*'], (req, res) => serveHtml(res, 'product.html'));
