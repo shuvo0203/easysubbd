@@ -288,7 +288,7 @@ function serveHtml(res, fileName) {
 }
 
 // Routes that should be handled BEFORE static files
-app.post('/api/proxy-upload', async (req, res) => {
+app.post('/api/upload-image', async (req, res) => {
   try {
     const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
     const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';

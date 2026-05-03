@@ -14,8 +14,8 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
 
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        // Use local proxy to avoid CORS/Network errors
-        xhr.open('POST', '/api/proxy-upload');
+        // Use local proxy/function to avoid CORS/Network errors
+        xhr.open('POST', '/api/upload-image');
 
         xhr.upload.onprogress = (e) => {
             if (e.lengthComputable) {
