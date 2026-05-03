@@ -725,6 +725,17 @@ function renderProductDetail(slug) {
     let defaultIndex = variants.findIndex(v => v.default === true);
     if (defaultIndex === -1) defaultIndex = 0;
 
+    // Task 2 — ViewContent Event
+    if (typeof fbq !== 'undefined') {
+        fbq('track', 'ViewContent', {
+            content_ids: [product.id],
+            content_name: product.name,
+            content_type: 'product',
+            currency: 'BDT',
+            value: variants[defaultIndex].price
+        });
+    }
+
     mainView.innerHTML = `
         <div id="product-detail-view" class="container mx-auto px-4 py-12 md:py-20 animate-fade-in max-w-5xl">
             <!-- Back Button -->
@@ -911,6 +922,17 @@ function renderProductDetail(slug) {
             window.history.pushState({}, '', '/checkout');
             handleRouting();
             closeCart();
+
+            // Task 4 — InitiateCheckout Event
+            if (typeof fbq !== 'undefined') {
+                const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+                const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+                fbq('track', 'InitiateCheckout', {
+                    currency: 'BDT',
+                    value: totalPrice,
+                    num_items: totalCount
+                });
+            }
         }, 100);
     };
 
@@ -989,6 +1011,17 @@ window.addToCartByVariant = function(productId, variantIndex) {
     updateCartUI();
     showToast('Product added to cart!');
     openCart();
+
+    // Task 3 — AddToCart Event
+    if (typeof fbq !== 'undefined' && product) {
+        fbq('track', 'AddToCart', {
+            content_ids: [productId],
+            content_name: product.name,
+            content_type: 'product',
+            currency: 'BDT',
+            value: variant.price
+        });
+    }
 };
 
 // --- Product Logic ---
@@ -1164,6 +1197,17 @@ window.addToCart = function(productId) {
     updateCartUI();
     showToast('Product added to cart!');
     openCart();
+
+    // Task 3 — AddToCart Event
+    if (typeof fbq !== 'undefined' && product) {
+        fbq('track', 'AddToCart', {
+            content_ids: [productId],
+            content_name: product.name,
+            content_type: 'product',
+            currency: 'BDT',
+            value: variant.price
+        });
+    }
 };
 
 window.changeCartItemVariant = function(cartItemId, newVariantIndex) {
@@ -1526,6 +1570,16 @@ async function handleCheckout(e) {
         // Save to local storage only after successful server sync
         orders.unshift(newOrder);
         localStorage.setItem('orders', JSON.stringify(orders));
+
+        // Task 5 — Purchase Event
+        if (typeof fbq !== 'undefined') {
+            fbq('track', 'Purchase', {
+                currency: 'BDT',
+                value: totalPrice,
+                content_ids: newOrder.items.map(item => item.id),
+                content_type: 'product'
+            });
+        }
 
         // Open WhatsApp
         const shopNumber = '8801830036814';
@@ -1952,6 +2006,17 @@ function showCheckout() {
     window.history.pushState({}, '', '/checkout');
     handleRouting();
     closeCart();
+
+    // Task 4 — InitiateCheckout Event
+    if (typeof fbq !== 'undefined') {
+        const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+        const totalCount = cart.reduce((sum, item) => sum + item.quantity, 0);
+        fbq('track', 'InitiateCheckout', {
+            currency: 'BDT',
+            value: totalPrice,
+            num_items: totalCount
+        });
+    }
 }
 
 function showHome() {
