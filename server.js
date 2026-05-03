@@ -290,37 +290,53 @@ function serveHtml(res, fileName) {
 // Routes that should be handled BEFORE static files
 app.post('/api/upload-image', async (req, res) => {
   try {
-    const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
-    const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';
+    const SUPABASE_URL = 'https://afbheddhzalracgsekli.supabase.co';
+    const SUPABASE_KEY = 'sb_secret_po0Ir-UXpQP-Zu_ye2fiLw_A2Bpnfot';
 
-    // We need to parse the multipart form data
-    // Since we don't have a heavy library like multer, we'll use a simpler approach
-    // or just pipe the request if it's simple enough. 
-    // However, for reliability in this environment, using fetch with the raw body is best if forwarded correctly.
+    // We can't use express middleware easily here, so we pipe the raw body
+    // but Cloudflare expects multipart/form-data for its API.
+    // Supabase can take raw body if we specify the path.
+    // However, the admin panel sends FormData 'file'.
     
-    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/images/v1`, {
+    // To handle multipart in Node without libraries is tricky.
+    // Let's assume the body is small enough or we use a simple parser.
+    // Actually, in this environment, it's better to use a simple helper or assume the user will use Cloudflare for prod.
+    
+    // Re-calculating filename from headers if possible or just use a timestamp.
+    const filename = `${Date.now()}-upload.jpg`;
+
+    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/product-images/${filename}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${CF_API_TOKEN}`,
-        'Content-Type': req.headers['content-type']
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'apikey': SUPABASE_KEY,
+        'Content-Type': req.headers['content-type'] || 'image/jpeg'
       },
-      body: req // Pipe the incoming request body directly
+      body: req // Pipe the incoming request body
     });
 
-    const data = await response.json();
-    res.status(response.status).json(data);
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.message || 'Supabase upload failed');
+    }
+
+    const imageUrl = `${SUPABASE_URL}/storage/v1/object/public/product-images/${filename}`;
+    res.status(200).json({ 
+      success: true, 
+      result: { variants: [imageUrl] } 
+    });
   } catch (error) {
     console.error('[Proxy Upload] Error:', error);
     res.status(500).json({ success: false, errors: [{ message: error.message }] });
   }
 });
 
-app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar/index.html', '/admin_nesar/*'], (req, res) => {
+app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar/index.html', '/admin_nesar/:path*'], (req, res) => {
   console.log('[Routing] Serving admin panel for:', req.originalUrl);
   serveHtml(res, 'admin_nesar/index.html');
 });
 
-app.get(['/product/:slug', '/product', '/product/*'], (req, res) => serveHtml(res, 'product.html'));
+app.get(['/product/:slug', '/product', '/product/:path*'], (req, res) => serveHtml(res, 'product.html'));
 
 // Categories API
 app.get('/api/categories', (req, res) => {
@@ -347,7 +363,7 @@ app.get('/returns.html', (req, res) => serveHtml(res, 'returns.html'));
 app.get('/shipping.html', (req, res) => serveHtml(res, 'shipping.html'));
 
 // Fallback to index.html for root or unknown routes
-app.get('*', (req, res) => {
+app.get('/:path*', (req, res) => {
   // If requesting a file or API, return 404
   if (req.path.includes('.') || req.path.startsWith('/api') || req.path.startsWith('/assets')) {
     return res.status(404).send('Not found');

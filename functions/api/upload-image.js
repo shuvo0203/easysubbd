@@ -1,6 +1,6 @@
 export async function onRequestPost({ request }) {
-  const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
-  const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';
+  const SUPABASE_URL = 'https://afbheddhzalracgsekli.supabase.co';
+  const SUPABASE_KEY = 'sb_secret_po0Ir-UXpQP-Zu_ye2fiLw_A2Bpnfot';
 
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -10,19 +10,39 @@ export async function onRequestPost({ request }) {
 
   try {
     const formData = await request.formData();
+    const file = formData.get('file');
     
-    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/images/v1`, {
+    if (!file) {
+      throw new Error('No file provided');
+    }
+
+    const filename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
+    const fileArrayBuffer = await file.arrayBuffer();
+
+    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/product-images/${filename}`, {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${CF_API_TOKEN}`
+        'Authorization': `Bearer ${SUPABASE_KEY}`,
+        'apikey': SUPABASE_KEY,
+        'Content-Type': file.type || 'application/octet-stream'
       },
-      body: formData
+      body: fileArrayBuffer
     });
 
-    const data = await response.json();
+    if (!response.ok) {
+      const err = await response.json();
+      throw new Error(err.message || 'Supabase upload failed');
+    }
+
+    const imageUrl = `${SUPABASE_URL}/storage/v1/object/public/product-images/${filename}`;
     
-    return new Response(JSON.stringify(data), {
-      status: response.status,
+    return new Response(JSON.stringify({ 
+      success: true, 
+      result: { 
+        variants: [imageUrl] 
+      } 
+    }), {
+      status: 200,
       headers: {
         ...corsHeaders,
         'Content-Type': 'application/json'
