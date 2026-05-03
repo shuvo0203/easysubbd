@@ -288,9 +288,9 @@ function serveHtml(res, fileName) {
 }
 
 // Routes that should be handled BEFORE static files
-app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar.html', '/admin_nesar/*'], (req, res) => {
+app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar/index.html', '/admin_nesar/*'], (req, res) => {
   console.log('[Routing] Serving admin panel for:', req.originalUrl);
-  serveHtml(res, 'admin_nesar.html');
+  serveHtml(res, 'admin_nesar/index.html');
 });
 
 app.get(['/product/:slug', '/product', '/product/*'], (req, res) => serveHtml(res, 'product.html'));
