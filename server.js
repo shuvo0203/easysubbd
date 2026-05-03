@@ -288,6 +288,33 @@ function serveHtml(res, fileName) {
 }
 
 // Routes that should be handled BEFORE static files
+app.post('/api/proxy-upload', async (req, res) => {
+  try {
+    const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
+    const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';
+
+    // We need to parse the multipart form data
+    // Since we don't have a heavy library like multer, we'll use a simpler approach
+    // or just pipe the request if it's simple enough. 
+    // However, for reliability in this environment, using fetch with the raw body is best if forwarded correctly.
+    
+    const response = await fetch(`https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/images/v1`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${CF_API_TOKEN}`,
+        'Content-Type': req.headers['content-type']
+      },
+      body: req // Pipe the incoming request body directly
+    });
+
+    const data = await response.json();
+    res.status(response.status).json(data);
+  } catch (error) {
+    console.error('[Proxy Upload] Error:', error);
+    res.status(500).json({ success: false, errors: [{ message: error.message }] });
+  }
+});
+
 app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar/index.html', '/admin_nesar/*'], (req, res) => {
   console.log('[Routing] Serving admin panel for:', req.originalUrl);
   serveHtml(res, 'admin_nesar/index.html');

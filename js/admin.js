@@ -14,8 +14,8 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
 
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        xhr.open('POST', `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/images/v1`);
-        xhr.setRequestHeader('Authorization', `Bearer ${CF_API_TOKEN}`);
+        // Use local proxy to avoid CORS/Network errors
+        xhr.open('POST', '/api/proxy-upload');
 
         xhr.upload.onprogress = (e) => {
             if (e.lengthComputable) {
