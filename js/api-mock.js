@@ -168,15 +168,34 @@ window.fetch = async function(url, options) {
             return jsonResponse({ error: "Not found in mock" }, 404);
         };
 
+        // If in Dev, try real fetch first. If 404, don't mock (the server should handle it)
+        if (isDev) {
+            console.log('[Dev] API Call:', pathname);
+            return originalFetch(url, options);
+        }
+
         try {
             const response = await originalFetch(url, options);
-            if (!response.ok && (response.status === 404 || response.status >= 500)) {
+            
+            // If response is OK, check if it's actually JSON
+            if (response.ok) {
+                const contentType = response.headers.get('content-type');
+                if (contentType && contentType.includes('application/json')) {
+                    return response;
+                }
+                // If it's 200 OK but HTML (likely a catch-all redirect), it's effectively a 404 for API
+                console.warn(`[Static Mock] Received non-JSON response (200 OK) for ${pathname}. Falling back to mock.`);
+            }
+
+            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
                 return handleMock();
             }
             return response;
         } catch (e) {
+            console.error('[Static Mock] Fetch error:', e);
             return handleMock();
         }
+
     }
     
     return originalFetch(url, options);
