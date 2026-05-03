@@ -2,7 +2,7 @@
 const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
 const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';
 
-async function uploadToCloudflare(file, statusEl, urlInputEl) {
+async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
     statusEl.classList.remove('hidden');
     statusEl.innerHTML = '<span class="text-blue-400">Preparing...</span>';
     statusEl.className = 'text-[10px] font-bold mt-1 text-blue-400 block';
@@ -31,6 +31,16 @@ async function uploadToCloudflare(file, statusEl, urlInputEl) {
                 if (xhr.status >= 200 && xhr.status < 300 && response.success) {
                     const imageUrl = response.result.variants[0];
                     urlInputEl.value = imageUrl;
+                    
+                    // Show Preview
+                    if (previewElId) {
+                        const previewEl = document.getElementById(previewElId);
+                        if (previewEl) {
+                            previewEl.classList.remove('hidden');
+                            previewEl.querySelector('img').src = imageUrl;
+                        }
+                    }
+
                     statusEl.innerHTML = '<span class="text-emerald-400">Upload Successful!</span>';
                     updateFuckingStatus('IMAGE_UPLOADED', 'SYNCED', 'Cloudflare: ' + imageUrl);
                     urlInputEl.dispatchEvent(new Event('input', { bubbles: true }));
@@ -56,6 +66,26 @@ async function uploadToCloudflare(file, statusEl, urlInputEl) {
         xhr.send(formData);
     });
 }
+
+window.removeProductImage = function() {
+    document.getElementById('p-image').value = '';
+    const preview = document.getElementById('p-image-preview');
+    if (preview) {
+        preview.classList.add('hidden');
+        preview.querySelector('img').src = '';
+    }
+    updateFuckingStatus('IMAGE_REMOVED', 'SYNCED', 'Product image URL cleared locally.');
+};
+
+window.removeSliderImage = function() {
+    document.getElementById('s-image').value = '';
+    const preview = document.getElementById('s-image-preview');
+    if (preview) {
+        preview.classList.add('hidden');
+        preview.querySelector('img').src = '';
+    }
+    updateFuckingStatus('IMAGE_REMOVED', 'SYNCED', 'Slider image URL cleared locally.');
+};
 
 function updateFuckingStatus(activity, dbState = 'SYNCED', tech = 'READY', isError = false) {
     const actEl = document.getElementById('status-activity');
@@ -288,7 +318,8 @@ function setupAdminEventListeners() {
                 await uploadToCloudflare(
                     e.target.files[0], 
                     document.getElementById('p-upload-status'),
-                    document.getElementById('p-image')
+                    document.getElementById('p-image'),
+                    'p-image-preview'
                 );
                 // Clear the input so same file can be selected again
                 e.target.value = '';
@@ -303,10 +334,38 @@ function setupAdminEventListeners() {
                 await uploadToCloudflare(
                     e.target.files[0], 
                     document.getElementById('s-upload-status'),
-                    document.getElementById('s-image')
+                    document.getElementById('s-image'),
+                    's-image-preview'
                 );
                 // Clear the input so same file can be selected again
                 e.target.value = '';
+            }
+        });
+    }
+
+    // Modal Image Preview Listeners
+    const pImageInput = document.getElementById('p-image');
+    if (pImageInput) {
+        pImageInput.addEventListener('input', (e) => {
+            const preview = document.getElementById('p-image-preview');
+            if (e.target.value && e.target.value.startsWith('http')) {
+                preview.classList.remove('hidden');
+                preview.querySelector('img').src = e.target.value;
+            } else {
+                preview.classList.add('hidden');
+            }
+        });
+    }
+
+    const sImageInput = document.getElementById('s-image');
+    if (sImageInput) {
+        sImageInput.addEventListener('input', (e) => {
+            const preview = document.getElementById('s-image-preview');
+            if (e.target.value && e.target.value.startsWith('http')) {
+                preview.classList.remove('hidden');
+                preview.querySelector('img').src = e.target.value;
+            } else {
+                preview.classList.add('hidden');
             }
         });
     }
@@ -498,20 +557,32 @@ window.openProductModal = function(id = null) {
     editingProductId = id;
     const modal = document.getElementById('product-modal');
     const title = document.getElementById('modal-title');
+    const submitBtn = document.getElementById('p-submit-btn');
     const form = document.getElementById('product-form');
     const variantsContainer = document.getElementById('variants-container');
+    const preview = document.getElementById('p-image-preview');
 
     if (variantsContainer) variantsContainer.innerHTML = '';
+    if (preview) {
+        preview.classList.add('hidden');
+        preview.querySelector('img').src = '';
+    }
 
     if (id) {
         title.textContent = 'Edit Product';
+        submitBtn.textContent = 'Update Product';
         const p = LOCAL_PRODUCTS.find(prod => prod.id.toString() === id.toString());
         if (p) {
             document.getElementById('p-name').value = p.name;
-            document.getElementById('p-image').value = p.image;
+            document.getElementById('p-image').value = p.image || '';
             document.getElementById('p-desc').value = p.description || '';
             document.getElementById('p-badge').value = p.badge || '';
             
+            if (p.image) {
+                preview.classList.remove('hidden');
+                preview.querySelector('img').src = p.image;
+            }
+
             if (p.variants && p.variants.length > 0) {
                 p.variants.forEach((v, index) => addVariantField(v.name, v.price, index === (p.defaultVariantIndex || 0), v.oldPrice || 0));
             } else {
@@ -520,6 +591,7 @@ window.openProductModal = function(id = null) {
         }
     } else {
         title.textContent = 'Add New Product';
+        submitBtn.textContent = 'Add Product';
         form.reset();
         document.getElementById('p-image').value = '';
         addVariantField('', '', true); 
@@ -624,6 +696,7 @@ async function saveProductLocal(e) {
 
     renderAdminProducts();
     closeProductModal();
+    updateFuckingStatus('LOCAL_UPDATE', 'PENDING', 'Product changes saved to memory. Click emerald UPDATE to publish.');
     // Do NOT push to /api/products here! User MUST click Update!
 }
 
@@ -673,6 +746,7 @@ async function saveAllProductsToServer() {
         renderAdminProducts();
         renderAdminSlider();
         updateFuckingStatus('IDLE', 'SYNCED', 'UPDATE COMPLETE: Database in sync with local changes.');
+        alert('All changes have been successfully saved to the database!');
         
     } catch (e) {
         console.error('Failed to sync products/sliders to API:', e);
@@ -717,11 +791,21 @@ window.openSliderModal = function(index = null) {
     const modal = document.getElementById('slider-modal');
     const title = document.getElementById('slider-modal-title');
     const form = document.getElementById('slider-form');
+    const preview = document.getElementById('s-image-preview');
+
+    if (preview) {
+        preview.classList.add('hidden');
+        preview.querySelector('img').src = '';
+    }
 
     if (index !== null) {
         title.textContent = 'Edit Slider Image';
         const s = LOCAL_SLIDER_IMAGES[index];
         document.getElementById('s-image').value = s.url;
+        if (s.url) {
+            preview.classList.remove('hidden');
+            preview.querySelector('img').src = s.url;
+        }
     } else {
         title.textContent = 'Add Slider Image';
         form.reset();

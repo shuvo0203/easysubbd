@@ -188,12 +188,18 @@
                     <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Product Image URL</label>
                     <div class="flex flex-col gap-2">
                         <div class="flex gap-2">
-                            <input type="url" id="p-image" required placeholder="https://example.com/image.jpg" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3">
+                            <input type="url" id="p-image" placeholder="https://example.com/image.jpg" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3">
                             <label for="p-image-upload" class="cursor-pointer bg-zinc-800 border border-zinc-700 hover:border-blue-500 hover:text-blue-500 text-zinc-400 rounded-xl px-4 flex items-center gap-2 transition-all shrink-0">
                                 <i data-lucide="upload-cloud" class="w-4 h-4"></i>
                                 <span class="text-xs font-bold whitespace-nowrap">Upload Image to Cloudflare</span>
                             </label>
                             <input type="file" id="p-image-upload" class="hidden" accept="image/*">
+                        </div>
+                        <div id="p-image-preview" class="hidden mt-2 relative w-32 h-32 rounded-xl overflow-hidden border border-zinc-700">
+                            <img src="" class="w-full h-full object-cover">
+                            <button type="button" onclick="removeProductImage()" class="absolute top-1 right-1 p-1 bg-red-600 rounded-full text-white">
+                                <i data-lucide="x" class="w-3 h-3"></i>
+                            </button>
                         </div>
                         <div id="p-upload-status" class="hidden text-[10px] font-bold uppercase tracking-widest"></div>
                     </div>
@@ -206,7 +212,7 @@
                     <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Badge</label>
                     <input type="text" id="p-badge" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3">
                 </div>
-                <button type="submit" class="md:col-span-2 w-full py-3 bg-blue-600 rounded-xl font-bold">Save Product</button>
+                <button type="submit" id="p-submit-btn" class="md:col-span-2 w-full py-3 bg-blue-600 rounded-xl font-bold">Save Product</button>
             </form>
         </div>
     </div>
@@ -226,12 +232,18 @@
                     <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Slider Image URL</label>
                     <div class="flex flex-col gap-2">
                         <div class="flex gap-2">
-                            <input type="url" id="s-image" required placeholder="https://example.com/slider.jpg" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3">
+                            <input type="url" id="s-image" placeholder="https://example.com/slider.jpg" class="flex-1 bg-zinc-800 border border-zinc-700 rounded-xl p-3">
                             <label for="s-image-upload" class="cursor-pointer bg-zinc-800 border border-zinc-700 hover:border-blue-500 hover:text-blue-500 text-zinc-400 rounded-xl px-4 flex items-center gap-2 transition-all shrink-0">
                                 <i data-lucide="upload-cloud" class="w-4 h-4"></i>
                                 <span class="text-xs font-bold whitespace-nowrap">Upload Image</span>
                             </label>
                             <input type="file" id="s-image-upload" class="hidden" accept="image/*">
+                        </div>
+                        <div id="s-image-preview" class="hidden mt-2 relative w-full h-40 rounded-xl overflow-hidden border border-zinc-700">
+                            <img src="" class="w-full h-full object-cover">
+                            <button type="button" onclick="removeSliderImage()" class="absolute top-2 right-2 p-1 bg-red-600 rounded-full text-white">
+                                <i data-lucide="x" class="w-4 h-4"></i>
+                            </button>
                         </div>
                         <div id="s-upload-status" class="hidden text-[10px] font-bold uppercase tracking-widest"></div>
                     </div>
