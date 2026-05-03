@@ -331,12 +331,12 @@ app.post('/api/upload-image', async (req, res) => {
   }
 });
 
-app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar/index.html', '/admin_nesar/:path(.*)'], (req, res) => {
+app.get(/^\/admin_nesar(\/.*)?$/, (req, res) => {
   console.log('[Routing] Serving admin panel for:', req.originalUrl);
   serveHtml(res, 'admin_nesar/index.html');
 });
 
-app.get(['/product/:slug', '/product', '/product/:path(.*)'], (req, res) => serveHtml(res, 'index.html'));
+app.get(/^\/product(\/.*)?$/, (req, res) => serveHtml(res, 'index.html'));
 
 // Categories API
 app.get('/api/categories', (req, res) => {
@@ -363,7 +363,7 @@ app.get('/returns.html', (req, res) => serveHtml(res, 'returns.html'));
 app.get('/shipping.html', (req, res) => serveHtml(res, 'shipping.html'));
 
 // Fallback to index.html for root or unknown routes
-app.get('/:path(.*)', (req, res) => {
+app.get(/^.*$/, (req, res) => {
   // If requesting a file or API, return 404
   if (req.path.includes('.') || req.path.startsWith('/api') || req.path.startsWith('/assets')) {
     return res.status(404).send('Not found');

@@ -333,6 +333,21 @@ function safeCreateIcons() {
     }
 }
 
+function safeSetClick(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.onclick = fn;
+}
+
+function safeSetSubmit(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.onsubmit = fn;
+}
+
+function safeSetInput(id, fn) {
+    const el = document.getElementById(id);
+    if (el) el.oninput = fn;
+}
+
 // --- Category Logic ---
 function renderCategories() {
     // Categories removed
@@ -684,10 +699,6 @@ function renderProductDetail(slug) {
     const mainView = document.getElementById('main-view');
     if (!mainView) return;
 
-    if (mainView.innerHTML === HOME_HTML) {
-        // We are transitioning from home
-    }
-
     const product = PRODUCTS.find(p => p.slug === slug);
     
     if (!product) {
@@ -709,74 +720,206 @@ function renderProductDetail(slug) {
     if (metaDesc) metaDesc.setAttribute('content', product.description || "");
 
     const variants = product.variants && product.variants.length > 0 ? product.variants : [{ name: 'Default', price: product.price || 0, oldPrice: product.oldPrice || 0 }];
-    const lowestPrice = Math.min(...variants.map(v => v.price));
-    const defaultVariant = variants.find(v => v.price === lowestPrice) || variants[0];
-    const discount = defaultVariant.oldPrice > defaultVariant.price ? Math.round(((defaultVariant.oldPrice - defaultVariant.price) / defaultVariant.oldPrice) * 100) : 0;
-
-    let variantsHtml = variants.map((v, idx) => `
-        <div class="flex items-center justify-between p-4 bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-primary/50 transition-all group">
-            <div>
-                <p class="font-bold text-zinc-100 text-sm">${v.name}</p>
-                <div class="flex items-center gap-2 mt-1">
-                    <span class="text-primary font-black text-sm">Tk ${v.price}</span>
-                    ${v.oldPrice > v.price ? `<span class="text-[10px] text-zinc-500 line-through">Tk ${v.oldPrice}</span>` : ''}
-                </div>
-            </div>
-            <button onclick="addToCartByVariant('${product.id}', ${idx})" class="px-4 py-2 bg-zinc-950 border border-white/10 text-zinc-300 text-[10px] font-black uppercase tracking-widest rounded-xl hover:bg-zinc-100 hover:text-black transition-all">
-                Add
-            </button>
-        </div>
-    `).join('');
+    
+    // Determine default variant index
+    let defaultIndex = variants.findIndex(v => v.default === true);
+    if (defaultIndex === -1) defaultIndex = 0;
 
     mainView.innerHTML = `
-        <div id="product-detail-view" class="container mx-auto px-4 py-20 animate-fade-in max-w-6xl">
-            <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="inline-flex items-center gap-2 text-zinc-500 hover:text-white transition-all mb-12 group">
+        <div id="product-detail-view" class="container mx-auto px-4 py-12 md:py-20 animate-fade-in max-w-5xl">
+            <!-- Back Button -->
+            <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="inline-flex items-center gap-2 text-zinc-500 hover:text-white transition-all mb-10 group">
                 <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-1 transition-transform"></i>
-                <span class="text-[10px] font-bold uppercase tracking-widest">Back to Products</span>
+                <span class="text-[10px] font-bold uppercase tracking-widest">Back to Shopping</span>
             </a>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-20">
-                <div class="relative">
-                    <div class="aspect-square rounded-3xl overflow-hidden border border-white/10 bg-zinc-900 shadow-2xl">
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
+                <!-- 1. Large Image -->
+                <div class="space-y-6">
+                    <div class="relative aspect-square rounded-[2rem] overflow-hidden border border-white/5 bg-zinc-900 shadow-2xl">
                         <img src="${product.image}" class="w-full h-full object-cover" alt="${product.name}">
+                        ${product.badge ? `<div class="absolute top-6 left-6 px-4 py-1.5 bg-primary text-white text-[10px] font-black uppercase tracking-widest rounded-lg shadow-xl shadow-primary/20">${product.badge}</div>` : ''}
                     </div>
                 </div>
 
+                <!-- Product Details Column -->
                 <div class="flex flex-col">
+                    <!-- 2. Name & Info -->
                     <div class="mb-8">
-                        <span class="inline-block px-3 py-1 bg-zinc-900 text-zinc-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-white/5 mb-4">${product.category || "Premium"}</span>
-                        <h1 class="text-4xl md:text-5xl font-black tracking-tighter mb-4">${product.name}</h1>
-                        <div class="flex items-baseline gap-4">
-                            <span class="text-4xl font-black text-primary tracking-tighter">Tk ${lowestPrice}</span>
-                            ${discount > 0 ? `<span class="text-zinc-600 line-through font-bold">Tk ${defaultVariant.oldPrice}</span>` : ''}
+                        <h1 class="text-4xl md:text-5xl font-black tracking-tighter mb-4 leading-none">${product.name}</h1>
+                        <div class="flex items-center gap-4">
+                            <div class="flex items-center text-yellow-500 gap-0.5">
+                                ${Array(5).fill(0).map((_, i) => `<i data-lucide="star" class="w-3 h-3 ${i < Math.round(product.rating || 5) ? 'fill-current' : ''} text-yellow-500"></i>`).join('')}
+                            </div>
+                            <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">${product.rating || '5.0'} Premium Service</span>
                         </div>
                     </div>
 
-                    <p class="text-zinc-500 text-sm leading-relaxed mb-10">${product.description || 'No description available for this service.'}</p>
+                    <!-- 3. Dynamic Price Display -->
+                    <div class="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-6 mb-8">
+                        <div class="flex items-baseline gap-4 mb-1">
+                            <span id="display-price" class="text-5xl font-black text-primary tracking-tighter transition-all duration-300">Tk 0</span>
+                            <span id="display-old-price" class="text-xl text-zinc-600 line-through font-bold transition-all duration-300"></span>
+                        </div>
+                        <div id="display-discount" class="inline-block px-2 py-0.5 bg-emerald-500/10 text-emerald-500 text-[10px] font-black rounded uppercase tracking-widest border border-emerald-500/20 transition-all duration-300"></div>
+                    </div>
 
-                    <div class="space-y-4">
-                        <h3 class="text-[10px] font-black uppercase tracking-widest text-zinc-500 italic">Available Plans</h3>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                            ${variantsHtml}
+                    <!-- 4. Variant Selector -->
+                    <div class="space-y-4 mb-8">
+                        <h3 class="text-[10px] font-black uppercase tracking-widest text-zinc-500 flex items-center gap-3">
+                            Select Duration
+                            <div class="h-px flex-1 bg-zinc-800"></div>
+                        </h3>
+                        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3" id="variant-grid">
+                            ${variants.map((v, idx) => `
+                                <div onclick="selectVariant(${idx})" class="variant-box p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-zinc-700 transition-all text-center group ${idx === defaultIndex ? 'selected-variant' : ''}" data-index="${idx}">
+                                    <p class="font-bold text-zinc-300 text-sm group-hover:text-white transition-colors">${v.name}</p>
+                                </div>
+                            `).join('')}
                         </div>
                     </div>
 
-                    <div class="grid grid-cols-2 gap-4 mt-12 pt-8 border-t border-zinc-900">
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-emerald-500/10 flex items-center justify-center text-emerald-500"><i data-lucide="zap" class="w-4 h-4"></i></div>
-                            <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Instant</span>
+                    <!-- 5. Actions -->
+                    <div class="space-y-4 mb-12">
+                        <button id="add-to-cart-btn" onclick="handleAddToCartClick()" class="w-full py-4 bg-zinc-900 border border-zinc-800 text-white font-black uppercase tracking-widest rounded-2xl hover:bg-zinc-800 transition-all flex items-center justify-center gap-3 group">
+                            <i data-lucide="shopping-cart" class="w-5 h-5 text-primary group-hover:scale-110 transition-transform"></i>
+                            <span id="add-to-cart-text">Add to Cart</span>
+                        </button>
+                        <button onclick="handleBuyNowClick()" class="w-full py-4 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20 flex items-center justify-center gap-3 group">
+                            <i data-lucide="zap" class="w-5 h-5 group-hover:scale-110 transition-transform"></i>
+                            <span id="buy-now-text">Buy Now</span>
+                        </button>
+                    </div>
+
+                    <!-- 6. Description -->
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 relative overflow-hidden">
+                        <div class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
+                        <h3 class="text-xl font-bold mb-6 flex items-center gap-3">
+                            <i data-lucide="info" class="w-5 h-5 text-primary"></i> About this subscription
+                        </h3>
+                        <div class="prose prose-invert max-w-none">
+                            <p class="text-zinc-400 text-sm leading-relaxed whitespace-pre-line">${product.description || 'No description provided.'}</p>
                         </div>
-                        <div class="flex items-center gap-3">
-                            <div class="w-8 h-8 rounded-full bg-blue-500/10 flex items-center justify-center text-blue-500"><i data-lucide="shield" class="w-4 h-4"></i></div>
-                            <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">Secure</span>
+                        
+                        <div class="grid grid-cols-2 gap-6 mt-10 pt-8 border-t border-zinc-800">
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                    <i data-lucide="shield-check" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-zinc-100">Warranty</p>
+                                    <p class="text-xs text-zinc-500">Full period cover</p>
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary">
+                                    <i data-lucide="zap" class="w-5 h-5"></i>
+                                </div>
+                                <div>
+                                    <p class="text-[10px] font-black uppercase tracking-widest text-zinc-100">Delivery</p>
+                                    <p class="text-xs text-zinc-500">10-30 mins avg.</p>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
         </div>
     `;
+
+    // Internal state for selection
+    window.currentProduct = product;
+    window.selectedVariantIndex = defaultIndex;
+
+    // Functions for UI updates
+    window.selectVariant = function(index) {
+        window.selectedVariantIndex = index;
+        
+        // Update Grid UI
+        document.querySelectorAll('.variant-box').forEach((box, i) => {
+            if (i === index) {
+                box.classList.add('border-primary', 'bg-primary/5');
+                box.classList.remove('border-zinc-800', 'bg-zinc-900');
+            } else {
+                box.classList.remove('border-primary', 'bg-primary/5');
+                box.classList.add('border-zinc-800', 'bg-zinc-900');
+            }
+        });
+
+        // Update Price UI
+        updatePriceDisplay();
+        
+        // Update Button Text
+        const btnText = document.getElementById('add-to-cart-text');
+        const buyNowText = document.getElementById('buy-now-text');
+        const variantName = variants[index].name;
+        if (btnText) btnText.textContent = `Add to Cart — ${variantName}`;
+        if (buyNowText) buyNowText.textContent = `Buy Now — ${variantName}`;
+    };
+
+    window.updatePriceDisplay = function() {
+        const v = variants[window.selectedVariantIndex];
+        const priceEl = document.getElementById('display-price');
+        const oldPriceEl = document.getElementById('display-old-price');
+        const discountEl = document.getElementById('display-discount');
+
+        if (priceEl) priceEl.textContent = `Tk ${v.price}`;
+        
+        if (oldPriceEl) {
+            if (v.oldPrice > v.price) {
+                oldPriceEl.textContent = `Tk ${v.oldPrice}`;
+                oldPriceEl.classList.remove('hidden');
+            } else {
+                oldPriceEl.classList.add('hidden');
+            }
+        }
+
+        if (discountEl) {
+            if (v.oldPrice > v.price) {
+                const discount = Math.round(((v.oldPrice - v.price) / v.oldPrice) * 100);
+                discountEl.textContent = `${discount}% OFF`;
+                discountEl.classList.remove('hidden');
+            } else {
+                discountEl.classList.add('hidden');
+            }
+        }
+    };
+
+    window.handleAddToCartClick = function() {
+        addToCartByVariant(window.currentProduct.id, window.selectedVariantIndex);
+        
+        // Success animation on button
+        const btn = document.getElementById('add-to-cart-btn');
+        if (btn) {
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = `<i data-lucide="check" class="w-5 h-5 text-emerald-500"></i> Added!`;
+            btn.classList.add('border-emerald-500/50');
+            safeCreateIcons();
+            setTimeout(() => {
+                btn.innerHTML = originalHtml;
+                btn.classList.remove('border-emerald-500/50');
+                safeCreateIcons();
+            }, 2000);
+        }
+    };
+
+    window.handleBuyNowClick = function() {
+        // Add to cart
+        addToCartByVariant(window.currentProduct.id, window.selectedVariantIndex);
+        // Redirect to checkout
+        setTimeout(() => {
+            window.history.pushState({}, '', '/checkout');
+            handleRouting();
+            closeCart();
+        }, 100);
+    };
+
+    // Initialize UI
+    selectVariant(defaultIndex);
     
+    // Smooth scroll to top
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    
     safeCreateIcons();
 }
 
@@ -1959,21 +2102,6 @@ function renderOrders() {
 
 // --- Event Listeners ---
 function setupEventListeners() {
-    const safeSetClick = (id, fn) => {
-        const el = document.getElementById(id);
-        if (el) el.onclick = fn;
-    };
-
-    const safeSetSubmit = (id, fn) => {
-        const el = document.getElementById(id);
-        if (el) el.onsubmit = fn;
-    };
-
-    const safeSetInput = (id, fn) => {
-        const el = document.getElementById(id);
-        if (el) el.oninput = fn;
-    };
-
     // Header Scroll
     window.addEventListener('scroll', () => {
         const header = document.getElementById('main-header');
