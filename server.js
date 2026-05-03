@@ -336,7 +336,7 @@ app.get(['/admin_nesar', '/admin_nesar/', '/admin_nesar/index.html', '/admin_nes
   serveHtml(res, 'admin_nesar/index.html');
 });
 
-app.get(['/product/:slug', '/product', '/product/:path(.*)'], (req, res) => serveHtml(res, 'product.html'));
+app.get(['/product/:slug', '/product', '/product/:path(.*)'], (req, res) => serveHtml(res, 'index.html'));
 
 // Categories API
 app.get('/api/categories', (req, res) => {

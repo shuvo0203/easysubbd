@@ -402,11 +402,48 @@ async function refreshAdminData() {
     }
 }
 
-window.showSection = function(section) {
-    currentAdminSection = section;
-    updateAdminNavUI();
-    renderAdminSection();
-}
+    window.showSection = function(section) {
+        currentAdminSection = section;
+        updateAdminNavUI();
+        renderAdminSection();
+    }
+
+    // Slug Generation Logic
+    const pNameInput = document.getElementById('p-name');
+    const pSlugInput = document.getElementById('p-slug');
+    const slugPreview = document.getElementById('slug-preview');
+
+    function updateSlug(val) {
+        const slug = val.toLowerCase()
+            .replace(/[^a-z0-9\s.-]/g, '') // Keep letters, numbers, spaces, dots, hyphens
+            .replace(/\s+/g, '-')          // Replace spaces with hyphens
+            .replace(/-+/g, '-');          // Remove multiple hyphens
+        
+        if (pSlugInput) pSlugInput.value = slug;
+        updateSlugPreview(slug);
+    }
+
+    function updateSlugPreview(slug) {
+        if (slugPreview) {
+            slugPreview.textContent = `easysubbd.com/product/${slug}`;
+        }
+    }
+
+    if (pNameInput && pSlugInput) {
+        pNameInput.addEventListener('input', (e) => {
+            // Only auto-generate if we are adding a NEW product, not editing
+            if (!document.getElementById('edit-product-id').value) {
+                updateSlug(e.target.value);
+            }
+        });
+
+        pSlugInput.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase()
+                .replace(/[^a-z0-9.-]/g, '-');
+            pSlugInput.value = val;
+            updateSlugPreview(val);
+        });
+    }
 
 function updateAdminNavUI() {
     document.querySelectorAll('.nav-link').forEach(btn => {
@@ -574,10 +611,16 @@ window.openProductModal = function(id = null) {
         const p = LOCAL_PRODUCTS.find(prod => prod.id.toString() === id.toString());
         if (p) {
             document.getElementById('p-name').value = p.name;
+            document.getElementById('p-slug').value = p.slug || '';
             document.getElementById('p-image').value = p.image || '';
             document.getElementById('p-desc').value = p.description || '';
             document.getElementById('p-badge').value = p.badge || '';
             
+            if (p.slug) {
+                const slugPreview = document.getElementById('slug-preview');
+                if (slugPreview) slugPreview.textContent = `easysubbd.com/product/${p.slug}`;
+            }
+
             if (p.image) {
                 preview.classList.remove('hidden');
                 preview.querySelector('img').src = p.image;
@@ -594,6 +637,8 @@ window.openProductModal = function(id = null) {
         submitBtn.textContent = 'Add Product';
         form.reset();
         document.getElementById('p-image').value = '';
+        const slugPreview = document.getElementById('slug-preview');
+        if (slugPreview) slugPreview.textContent = 'easysubbd.com/product/';
         addVariantField('', '', true); 
     }
     modal.classList.remove('hidden');
@@ -673,7 +718,7 @@ async function saveProductLocal(e) {
 
     const productData = {
         id: (editingProductId || Date.now()).toString(),
-        slug: document.getElementById('p-name').value.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        slug: document.getElementById('p-slug').value || document.getElementById('p-name').value.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
         name: document.getElementById('p-name').value,
         price: basePrice,
         oldPrice: baseOldPrice,

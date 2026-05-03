@@ -1,5 +1,6 @@
-/product/* /product.html 200
 /admin_nesar /admin_nesar/index.html 200
 /admin_nesar/ /admin_nesar/index.html 200
 /admin_nesar/* /admin_nesar/index.html 200
-/* /index.html 200
+/product/*  /index.html  200
+/checkout   /index.html  200
+/*          /index.html  200

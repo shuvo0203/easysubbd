@@ -8,9 +8,11 @@ const HEADERS = {
 
 const originalFetch = window.fetch;
 
-// Bypass mock in dev environment (AI Studio) to use the real server.js proxy
-// This avoids CORS issues during development
-const isDev = window.location.hostname.includes('run.app') || window.location.hostname.includes('localhost') || window.location.hostname.includes('127.0.0.1');
+// Bypass mock in dev environment to use the real server.js proxy/API
+const isDev = window.location.hostname === 'localhost' || 
+              window.location.hostname.includes('aistudio') ||
+              window.location.hostname.includes('127.0.0.1') ||
+              window.location.hostname.includes('run.app');
 
 window.fetch = async function(url, options) {
     if (typeof url !== 'string') return originalFetch(url, options);
