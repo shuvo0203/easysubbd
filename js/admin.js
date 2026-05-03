@@ -1,4 +1,62 @@
 // Fucking Status API
+const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
+const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';
+
+async function uploadToCloudflare(file, statusEl, urlInputEl) {
+    statusEl.classList.remove('hidden');
+    statusEl.innerHTML = '<span class="text-blue-400">Preparing...</span>';
+    statusEl.className = 'text-[10px] font-bold mt-1 text-blue-400 block';
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    updateFuckingStatus('UPLOADING_IMAGE', 'SYNCED', 'Cloudflare: Starting upload...');
+
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open('POST', `https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/images/v1`);
+        xhr.setRequestHeader('Authorization', `Bearer ${CF_API_TOKEN}`);
+
+        xhr.upload.onprogress = (e) => {
+            if (e.lengthComputable) {
+                const percent = Math.round((e.loaded / e.total) * 100);
+                statusEl.innerHTML = `<span class="text-blue-400">Uploading... ${percent}%</span>`;
+                updateFuckingStatus('UPLOADING_IMAGE', 'SYNCED', `Cloudflare: Progress ${percent}%`);
+            }
+        };
+
+        xhr.onload = () => {
+            try {
+                const response = JSON.parse(xhr.responseText);
+                if (xhr.status >= 200 && xhr.status < 300 && response.success) {
+                    const imageUrl = response.result.variants[0];
+                    urlInputEl.value = imageUrl;
+                    statusEl.innerHTML = '<span class="text-emerald-400">Upload Successful!</span>';
+                    updateFuckingStatus('IMAGE_UPLOADED', 'SYNCED', 'Cloudflare: ' + imageUrl);
+                    urlInputEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    setTimeout(() => { statusEl.classList.add('hidden'); }, 5000);
+                    resolve(imageUrl);
+                } else {
+                    throw new Error(response.errors?.[0]?.message || 'Upload failed');
+                }
+            } catch (error) {
+                statusEl.innerHTML = `<span class="text-red-400">Error: ${error.message}</span>`;
+                updateFuckingStatus('UPLOAD_FAILED', 'ERROR', error.message, true);
+                reject(error);
+            }
+        };
+
+        xhr.onerror = () => {
+            const msg = 'Network error during upload';
+            statusEl.innerHTML = `<span class="text-red-400">Error: ${msg}</span>`;
+            updateFuckingStatus('UPLOAD_FAILED', 'ERROR', msg, true);
+            reject(new Error(msg));
+        };
+
+        xhr.send(formData);
+    });
+}
+
 function updateFuckingStatus(activity, dbState = 'SYNCED', tech = 'READY', isError = false) {
     const actEl = document.getElementById('status-activity');
     const dbEl = document.getElementById('status-db');
@@ -222,6 +280,37 @@ function setupAdminEventListeners() {
         productForm.onsubmit = saveProductLocal;
     }
 
+    // Cloudflare Upload Listeners
+    const pImageUpload = document.getElementById('p-image-upload');
+    if (pImageUpload) {
+        pImageUpload.addEventListener('change', async (e) => {
+            if (e.target.files && e.target.files[0]) {
+                await uploadToCloudflare(
+                    e.target.files[0], 
+                    document.getElementById('p-upload-status'),
+                    document.getElementById('p-image')
+                );
+                // Clear the input so same file can be selected again
+                e.target.value = '';
+            }
+        });
+    }
+
+    const sImageUpload = document.getElementById('s-image-upload');
+    if (sImageUpload) {
+        sImageUpload.addEventListener('change', async (e) => {
+            if (e.target.files && e.target.files[0]) {
+                await uploadToCloudflare(
+                    e.target.files[0], 
+                    document.getElementById('s-upload-status'),
+                    document.getElementById('s-image')
+                );
+                // Clear the input so same file can be selected again
+                e.target.value = '';
+            }
+        });
+    }
+
     // Slider Form
     const sliderForm = document.getElementById('slider-form');
     if (sliderForm) {
@@ -435,8 +524,8 @@ window.openProductModal = function(id = null) {
         document.getElementById('p-image').value = '';
         addVariantField('', '', true); 
     }
-
     modal.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
 }
 
 function addVariantField(name = '', price = '', isDefault = false, oldPrice = '') {
@@ -638,8 +727,8 @@ window.openSliderModal = function(index = null) {
         form.reset();
         editingSliderId = null;
     }
-
     modal.classList.remove('hidden');
+    if (window.lucide) lucide.createIcons();
 }
 
 window.closeSliderModal = function() {
