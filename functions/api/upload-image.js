@@ -19,7 +19,7 @@ export async function onRequestPost({ request }) {
     const filename = `${Date.now()}-${file.name.replace(/[^a-zA-Z0-9.]/g, '_')}`;
     const fileArrayBuffer = await file.arrayBuffer();
 
-    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/product-images/${filename}`, {
+    const response = await fetch(`${SUPABASE_URL}/storage/v1/object/Images/${filename}`, {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${SUPABASE_KEY}`,
@@ -34,7 +34,7 @@ export async function onRequestPost({ request }) {
       throw new Error(err.message || 'Supabase upload failed');
     }
 
-    const imageUrl = `${SUPABASE_URL}/storage/v1/object/public/product-images/${filename}`;
+    const imageUrl = `${SUPABASE_URL}/storage/v1/object/public/Images/${filename}`;
     
     return new Response(JSON.stringify({ 
       success: true, 
