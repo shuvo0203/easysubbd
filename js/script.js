@@ -477,104 +477,24 @@ function renderCheckoutPage() {
     if (cart.length === 0) {
         window.history.pushState({}, '', '/');
         handleRouting();
-        showToast('Your cart is empty!', 'error');
+        showToast('আপনার কার্ট খালি!', 'error');
         return;
     }
 
     mainView.innerHTML = `
         <div id="checkout-view" class="py-20 container mx-auto px-4 max-w-4xl animate-fade-in">
             <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="flex items-center gap-2 text-zinc-400 hover:text-primary transition-colors mb-8 uppercase text-[10px] font-bold tracking-widest">
-                <i data-lucide="chevron-left" class="w-4 h-4"></i> Back to Shopping
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> কেনাকাটায় ফিরে যান
             </a>
             
-            <h2 class="text-4xl font-black tracking-tighter mb-12">Complete Your Order</h2>
+            <h2 class="text-4xl font-black tracking-tighter mb-12">অর্ডার সম্পন্ন করুন</h2>
             
             <div class="max-w-2xl mx-auto">
                 <form id="checkout-form" class="space-y-8">
-                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8">
-                        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-                            <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Order Summary
-                        </h3>
-                        <div id="checkout-items" class="space-y-4 mb-6"></div>
-                        <div class="space-y-3 pt-6 border-t border-zinc-800">
-                            <div class="flex justify-between items-center text-sm">
-                                <span class="text-zinc-500 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
-                                <span id="checkout-subtotal" class="font-bold text-zinc-300">Tk 0</span>
-                            </div>
-                            <div id="discount-row" class="hidden flex justify-between items-center text-sm text-emerald-500">
-                                <span class="uppercase text-[10px] font-bold tracking-widest">New Account Discount (10%)</span>
-                                <span id="checkout-discount" class="font-bold">- Tk 0</span>
-                            </div>
-                            <div class="flex justify-between items-center pt-2">
-                                <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Total Amount</span>
-                                <span id="checkout-total" class="text-2xl font-black text-primary">Tk 0</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-                        <label class="flex items-start gap-4 cursor-pointer group">
-                            <div class="relative flex items-center justify-center mt-1">
-                                <input type="checkbox" id="support-team-checkbox" class="peer appearance-none w-5 h-5 border-2 border-zinc-600 rounded bg-transparent checked:bg-primary checked:border-primary transition-all">
-                                <i data-lucide="check" class="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>
-                            </div>
-                            <p class="font-bold text-zinc-200 group-hover:text-white transition-colors">Show your support for the team at EasySub</p>
-                        </label>
-                        <div id="tip-options" class="hidden mt-6 space-y-4">
-                            <div class="grid grid-cols-3 gap-3">
-                                <button type="button" class="tip-btn p-3 border border-zinc-700 rounded-xl text-center hover:border-primary transition-colors" data-tip="10">
-                                    <p class="font-bold">10%</p>
-                                    <p class="text-xs text-zinc-500 tip-amount-10">Tk 0</p>
-                                </button>
-                                <button type="button" class="tip-btn p-3 border border-zinc-700 rounded-xl text-center hover:border-primary transition-colors" data-tip="15">
-                                    <p class="font-bold">15%</p>
-                                    <p class="text-xs text-zinc-500 tip-amount-15">Tk 0</p>
-                                </button>
-                                <button type="button" class="tip-btn p-3 border border-zinc-700 rounded-xl text-center hover:border-primary transition-colors" data-tip="20">
-                                    <p class="font-bold">20%</p>
-                                    <p class="text-xs text-zinc-500 tip-amount-20">Tk 0</p>
-                                </button>
-                            </div>
-                            <div class="relative">
-                                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 font-bold">Tk</span>
-                                <input type="number" id="custom-tip" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-4 pl-10 focus:outline-none focus:border-primary transition-colors font-bold" placeholder="Custom tip">
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="space-y-4">
-                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Payment Method</label>
-                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="bkash">
-                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="w-2 h-2 rounded-full bg-primary hidden"></div></div>
-                                <span class="font-bold text-sm">bKash</span>
-                            </div>
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="nagad">
-                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="w-2 h-2 rounded-full bg-primary hidden"></div></div>
-                                <span class="font-bold text-sm">Nagad</span>
-                            </div>
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="rocket">
-                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="w-2 h-2 rounded-full bg-primary hidden"></div></div>
-                                <span class="font-bold text-sm">Rocket</span>
-                            </div>
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="whatsapp">
-                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="w-2 h-2 rounded-full bg-primary hidden"></div></div>
-                                <span class="font-bold text-sm">WhatsApp</span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div id="payment-details" class="hidden space-y-4 p-6 bg-zinc-900 border border-primary/20 rounded-2xl">
-                        <div id="payment-instructions" class="space-y-2 text-sm text-zinc-400"></div>
-                        <div class="relative">
-                            <i data-lucide="hash" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
-                            <input type="text" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="Last 4 digits of your number">
-                        </div>
-                    </div>
-
+                    <!-- ১. Customer Information (সবার আগে) -->
                     <div class="bg-zinc-900/50 border border-white/5 rounded-3xl p-8 space-y-6">
                         <h3 class="text-xl font-bold flex items-center gap-2 mb-2">
-                            <i data-lucide="user" class="w-5 h-5 text-primary"></i> Customer Information
+                            <i data-lucide="user" class="w-5 h-5 text-primary"></i> কাস্টমার ইনফরমেশন
                         </h3>
                         <div class="pb-6 border-b border-zinc-800">
                             <label class="flex items-start gap-4 cursor-pointer group">
@@ -589,28 +509,110 @@ function renderCheckoutPage() {
                             </label>
                         </div>
                         <div class="space-y-4">
-                            <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Full Name</label>
-                            <input type="text" id="customer-name" required class="w-full bg-black/50 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="Enter your name">
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পুরো নাম</label>
+                            <input type="text" id="customer-name" required class="w-full bg-black/50 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="আপনার নাম লিখুন">
                         </div>
                         <div class="space-y-4">
-                            <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">WhatsApp Number or Email</label>
-                            <input type="text" id="customer-contact" required class="w-full bg-black/50 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="e.g. 017XXXXXXXX or email@example.com">
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">WhatsApp নম্বর অথবা ইমেইল</label>
+                            <input type="text" id="customer-contact" required class="w-full bg-black/50 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="017XXXXXXXX অথবা ইমেইল">
                         </div>
                         <div id="account-password-field" class="hidden space-y-4">
-                            <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Set Password</label>
+                            <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পাসওয়ার্ড সেট করুন</label>
                             <input type="password" id="account-password" class="w-full bg-black/50 border border-zinc-800 rounded-2xl p-4 focus:outline-none focus:border-primary transition-colors" placeholder="Choose a password">
+                        </div>
+                    </div>
+
+                    <!-- ২. Order Summary (তারপর) -->
+                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8">
+                        <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> অর্ডার সামারি
+                        </h3>
+                        <div id="checkout-items" class="space-y-4 mb-6"></div>
+                        
+                        <!-- Show Your Support tip section -->
+                        <div class="py-6 border-t border-zinc-800">
+                             <p class="text-sm font-bold text-zinc-200 mb-4 flex items-center gap-2">
+                                🤝 Show Your Support
+                             </p>
+                             <div class="grid grid-cols-4 gap-2 mb-4">
+                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="0">Tk 0</button>
+                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="10">Tk 10</button>
+                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="20">Tk 20</button>
+                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="50">Tk 50</button>
+                             </div>
+                        </div>
+
+                        <div class="space-y-3 pt-6 border-t border-zinc-800">
+                            <div class="flex justify-between items-center text-sm">
+                                <span class="text-zinc-500 uppercase text-[10px] font-bold tracking-widest">সাবটোটাল</span>
+                                <span id="checkout-subtotal" class="font-bold text-zinc-300">Tk 0</span>
+                            </div>
+                            <div id="discount-row" class="hidden flex justify-between items-center text-sm text-emerald-500">
+                                <span class="uppercase text-[10px] font-bold tracking-widest">ডিসকাউন্ট (10%)</span>
+                                <span id="checkout-discount" class="font-bold">- Tk 0</span>
+                            </div>
+                            <div id="tip-row" class="hidden flex justify-between items-center text-sm text-primary">
+                                <span class="uppercase text-[10px] font-bold tracking-widest">টিপস</span>
+                                <span id="checkout-tip" class="font-bold">Tk 0</span>
+                            </div>
+                            <div class="flex justify-between items-center pt-2">
+                                <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">মোট পরিমাণ</span>
+                                <span id="checkout-total" class="text-2xl font-black text-primary">Tk 0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ৩. Payment Method (সবার শেষে) -->
+                    <div class="space-y-4">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পেমেন্ট মেথড</label>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="bkash">
+                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
+                                <span class="font-bold text-sm">bKash</span>
+                            </div>
+                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="nagad">
+                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
+                                <span class="font-bold text-sm">Nagad</span>
+                            </div>
+                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="rocket">
+                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
+                                <span class="font-bold text-sm">Rocket</span>
+                            </div>
+                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="whatsapp">
+                                <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
+                                <span class="font-bold text-sm">WhatsApp</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="payment-details" class="hidden space-y-4 p-6 bg-zinc-900 border border-primary/20 rounded-2xl">
+                        <div id="payment-instructions" class="space-y-2 text-sm text-zinc-400"></div>
+                        <div id="last-4-digits-container" class="relative">
+                            <i data-lucide="hash" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                            <input type="text" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন">
                         </div>
                     </div>
 
                     <button type="submit" id="checkout-submit-btn" class="w-full py-5 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20 group">
                         <span id="submit-btn-text" class="flex items-center justify-center gap-2">
-                            Place Order <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
+                             অর্ডার সম্পন্ন করুন <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
                         </span>
                     </button>
                 </form>
             </div>
         </div>
     `;
+
+    // Re-initialize elements
+    checkoutItemsContainer = document.getElementById('checkout-items');
+    checkoutTotalElement = document.getElementById('checkout-total');
+    currentTip = 0;
+    renderCheckoutSummary();
+    setupCheckoutListeners();
+    safeCreateIcons();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    document.title = "Checkout | EasySub";
+}
 
     // Re-initialize elements
     checkoutItemsContainer = document.getElementById('checkout-items');
@@ -625,42 +627,20 @@ function renderCheckoutPage() {
 function setupCheckoutListeners() {
     safeSetSubmit('checkout-form', handleCheckout);
     
-    const tipBtns = document.querySelectorAll('.tip-btn');
+    // Tip Selection
+    const tipBtns = document.querySelectorAll('.tip-option-btn');
     tipBtns.forEach(btn => {
         btn.addEventListener('click', () => {
-            tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/5'));
-            btn.classList.add('border-primary', 'bg-primary/5');
-            const pct = btn.getAttribute('data-tip');
-            const subtotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
-            const tipVal = Math.round(subtotal * (pct / 100));
-            const customTip = document.getElementById('custom-tip');
-            if (customTip) customTip.value = tipVal;
-            updateCheckoutTotal();
+            tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/20', 'text-white'));
+            btn.classList.add('border-primary', 'bg-primary/20', 'text-white');
+            currentTip = parseInt(btn.getAttribute('data-tip')) || 0;
+            renderCheckoutSummary();
         });
     });
 
-    const customTip = document.getElementById('custom-tip');
-    if (customTip) {
-        customTip.addEventListener('input', () => {
-            tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/5'));
-            updateCheckoutTotal();
-        });
-    }
-
-    const supportCheckbox = document.getElementById('support-team-checkbox');
-    if (supportCheckbox) {
-        supportCheckbox.addEventListener('change', (e) => {
-            const tipOptions = document.getElementById('tip-options');
-            if (tipOptions) {
-                if (e.target.checked) tipOptions.classList.remove('hidden');
-                else {
-                    tipOptions.classList.add('hidden');
-                    if (customTip) customTip.value = '';
-                }
-            }
-            updateCheckoutTotal();
-        });
-    }
+    // Default tip selection (Tk 0)
+    const defaultTipBtn = document.querySelector('.tip-option-btn[data-tip="0"]');
+    if (defaultTipBtn) defaultTipBtn.click();
 
     const createAccountCheckbox = document.getElementById('create-account-checkbox');
     if (createAccountCheckbox) {
@@ -677,19 +657,81 @@ function setupCheckoutListeners() {
     const paymentMethods = document.querySelectorAll('.payment-method');
     paymentMethods.forEach(method => {
         method.addEventListener('click', () => {
-            paymentMethods.forEach(m => m.classList.remove('border-primary', 'bg-primary/5'));
-            method.classList.add('border-primary', 'bg-primary/5');
             const type = method.getAttribute('data-method');
+            selectedPaymentMethod = type;
+
+            paymentMethods.forEach(m => {
+                m.classList.remove('border-primary', 'bg-primary/5');
+                const dot = m.querySelector('.radio-dot');
+                if (dot) dot.classList.add('hidden');
+            });
+            method.classList.add('border-primary', 'bg-primary/5');
+            const dot = method.querySelector('.radio-dot');
+            if (dot) dot.classList.remove('hidden');
+
             const details = document.getElementById('payment-details');
             const instructions = document.getElementById('payment-instructions');
+            const last4Container = document.getElementById('last-4-digits-container');
+            const submitBtnText = document.getElementById('submit-btn-text');
+            const subTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+            
+            // Re-calculate Total for payment info
+            let discount = 0;
+            const createAccountCheckbox = document.getElementById('create-account-checkbox');
+            if (createAccountCheckbox && createAccountCheckbox.checked) {
+                discount = Math.round(subTotal * 0.10);
+            }
+            const totalPrice = (subTotal - discount) + currentTip;
+
             if (details && instructions) {
-                details.classList.remove('hidden');
-                let html = '';
-                if (type === 'bkash') html = 'Please send the total amount to: <strong>01830036814</strong> (Personal)';
-                else if (type === 'nagad') html = 'Please send the total amount to: <strong>01830036814</strong> (Personal)';
-                else if (type === 'rocket') html = 'Please send the total amount to: <strong>01830036814</strong> (Personal)';
-                else if (type === 'whatsapp') html = 'We will send payment details via WhatsApp.';
-                instructions.innerHTML = html;
+                if (type === 'whatsapp') {
+                    details.classList.add('hidden');
+                    if (submitBtnText) submitBtnText.innerHTML = `অর্ডার করুন WhatsApp এ <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>`;
+                } else {
+                    details.classList.remove('hidden');
+                    if (submitBtnText) submitBtnText.innerHTML = `অর্ডার সম্পন্ন করুন <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>`;
+                    
+                    let html = '';
+                    if (type === 'bkash') {
+                        html = `
+                            <div class="space-y-4">
+                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> বিকাশে পেমেন্ট করার নিয়ম:</p>
+                                <div class="bg-black/50 p-4 rounded-xl border border-zinc-800 space-y-2">
+                                    <p class="text-sm">✅ বিকাশ নম্বর: <span class="text-primary font-black">01777340675</span></p>
+                                    <p class="text-sm">👉 <span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">"Make Payment"</span> অপশন ব্যবহার করুন (Send Money নয়)</p>
+                                    <p class="text-lg font-black text-white mt-2">💰 মোট পরিমাণ: Tk ${totalPrice}</p>
+                                </div>
+                                <p class="text-xs text-zinc-500">অর্ডার কনফার্ম করতে পেমেন্ট করে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।</p>
+                            </div>
+                        `;
+                    } else if (type === 'nagad') {
+                        html = `
+                            <div class="space-y-4">
+                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> নগদে পেমেন্ট করার নিয়ম:</p>
+                                <div class="bg-black/50 p-4 rounded-xl border border-zinc-800 space-y-2">
+                                    <p class="text-sm">✅ নগদ নম্বর: <span class="text-primary font-black">01634350957</span></p>
+                                    <p class="text-sm">👉 <span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">"সেন্ড মানি"</span> অপশন ব্যবহার করুন</p>
+                                    <p class="text-lg font-black text-white mt-2">💰 মোট পরিমাণ: Tk ${totalPrice}</p>
+                                </div>
+                                <p class="text-xs text-zinc-500">অর্ডার কনফার্ম করতে পেমেন্ট করে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।</p>
+                            </div>
+                        `;
+                    } else if (type === 'rocket') {
+                        html = `
+                            <div class="space-y-4">
+                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> রকেটে পেমেন্ট করার নিয়ম:</p>
+                                <div class="bg-black/50 p-4 rounded-xl border border-zinc-800 space-y-2">
+                                    <p class="text-sm">✅ রকেট নম্বর: <span class="text-primary font-black">01830036814</span></p>
+                                    <p class="text-sm">👉 <span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">"Send Money"</span> অপশন ব্যবহার করুন</p>
+                                    <p class="text-lg font-black text-white mt-2">💰 মোট পরিমাণ: Tk ${totalPrice}</p>
+                                </div>
+                                <p class="text-xs text-zinc-500">অর্ডার কনফার্ম করতে পেমেন্ট করে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।</p>
+                            </div>
+                        `;
+                    }
+                    instructions.innerHTML = html;
+                }
+                safeCreateIcons();
             }
         });
     });
@@ -1368,17 +1410,7 @@ function renderCheckoutSummary() {
     const discountEl = document.getElementById('checkout-discount');
     
     let discount = 0;
-    const contactEl = document.getElementById('customer-contact');
-    const contact = contactEl ? contactEl.value.trim() : '';
-    const isEmail = contact.includes('@');
-    
-    const isNewUser = !currentUser || (orders.filter(o => {
-        if (!o.customer) return false;
-        if (isEmail) return o.customer.email === contact;
-        return o.customer.phone === contact || o.customer.whatsapp === contact;
-    }).length === 0);
-    
-    if ((createAccountCheckbox && createAccountCheckbox.checked) || (currentUser && isNewUser)) {
+    if (createAccountCheckbox && createAccountCheckbox.checked) {
         discount = Math.round(subTotal * 0.10);
         if (discountRow) discountRow.classList.remove('hidden');
         if (discountEl) discountEl.textContent = `- Tk ${discount}`;
@@ -1388,27 +1420,31 @@ function renderCheckoutSummary() {
 
     const discountedSubtotal = subTotal - discount;
 
-    // Calculate tip amounts for buttons based on discounted price
-    const tip10 = Math.round(discountedSubtotal * 0.10);
-    const tip15 = Math.round(discountedSubtotal * 0.15);
-    const tip20 = Math.round(discountedSubtotal * 0.20);
-    
-    const tip10El = document.querySelector('.tip-amount-10');
-    const tip15El = document.querySelector('.tip-amount-15');
-    const tip20El = document.querySelector('.tip-amount-20');
-    
-    if (tip10El) tip10El.textContent = `Tk ${tip10}`;
-    if (tip15El) tip15El.textContent = `Tk ${tip15}`;
-    if (tip20El) tip20El.textContent = `Tk ${tip20}`;
-
-    if (tipPercentage > 0) {
-        currentTip = Math.round(discountedSubtotal * (tipPercentage / 100));
+    // Tip Row
+    const tipRow = document.getElementById('tip-row');
+    const tipEl = document.getElementById('checkout-tip');
+    if (tipRow && tipEl) {
+        if (currentTip > 0) {
+            tipRow.classList.remove('hidden');
+            tipEl.textContent = `Tk ${currentTip}`;
+        } else {
+            tipRow.classList.add('hidden');
+        }
     }
 
     const totalPrice = discountedSubtotal + currentTip;
 
     if (checkoutTotalElement) {
         checkoutTotalElement.textContent = `Tk ${totalPrice}`;
+    }
+
+    // Refresh payment instructions if a method is selected
+    if (selectedPaymentMethod && selectedPaymentMethod !== 'whatsapp') {
+        const instructions = document.getElementById('payment-instructions');
+        if (instructions) {
+             const method = document.querySelector(`.payment-method[data-method="${selectedPaymentMethod}"]`);
+             if (method) method.click();
+        }
     }
     
     if (checkoutItemsContainer) {
@@ -1421,13 +1457,13 @@ function renderCheckoutSummary() {
                     <div>
                         <p class="text-sm font-bold text-zinc-100 mb-1">${item.name}</p>
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] text-zinc-500 font-black uppercase tracking-widest bg-zinc-800 px-2 py-0.5 rounded-md">QTY: ${item.quantity}</span>
+                            <span class="text-[10px] text-zinc-500 font-black uppercase tracking-widest bg-zinc-800 px-2 py-0.5 rounded-md">পরিমাণ: ${item.quantity}</span>
                             ${item.variant && item.variant !== 'Default' ? `<span class="text-[10px] text-blue-500 font-black uppercase tracking-widest bg-blue-500/10 px-2 py-0.5 rounded-md">${item.variant}</span>` : ''}
                         </div>
                     </div>
                 </div>
                 <div class="text-right whitespace-nowrap ml-4">
-                    <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5">Price</p>
+                    <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5">মূল্য</p>
                     <p class="text-base font-black text-white">Tk ${item.price * item.quantity}</p>
                 </div>
             </div>
@@ -1487,13 +1523,7 @@ async function handleCheckout(e) {
     
     // Discount Calculation
     let discount = 0;
-    const isNewUser = !currentUser || (orders.filter(o => {
-        if (!o.customer) return false;
-        if (email) return o.customer.email === email;
-        return o.customer.phone === phone || o.customer.whatsapp === phone;
-    }).length === 0);
-    
-    if (createAccount || (currentUser && isNewUser)) {
+    if (createAccount) {
         discount = Math.round(subTotal * 0.10);
     }
 
@@ -1583,24 +1613,19 @@ async function handleCheckout(e) {
 
         // Open WhatsApp
         const shopNumber = '8801830036814';
-        const orderDetails = cart.map(item => `- ${item.name} (x${item.quantity}): Tk ${item.price * item.quantity}`).join('\n');
+        const orderDetails = cart.map(item => `- ${item.name} (${item.variant}): Tk ${item.price * item.quantity}`).join('\n');
         
-        const message = `*Order Confirmation*\n\n` +
-                        `Hello! I would like to place an order.\n\n` +
-                        `*Order ID:* ${orderId}\n` +
-                        `*Customer Info:*\n` +
-                        `Name: ${name}\n` +
-                        `${phone ? `WhatsApp: ${phone}\n` : ''}` +
-                        `Email: ${email || 'N/A'}\n\n` +
-                        `*Payment Info:*\n` +
-                        `Method: ${selectedPaymentMethod.toUpperCase()}\n` +
-                        `${last4 ? `Last 4 Digits: ${last4}\n` : ''}\n` +
-                        `*Order Details:*\n` +
-                        `${orderDetails}\n` +
-                        `${discount > 0 ? `Discount (10%): - Tk ${discount}\n` : ''}` +
-                        `${currentTip > 0 ? `Support Tip: Tk ${currentTip}\n` : ''}\n` +
-                        `*Total Amount: Tk ${totalPrice}*\n\n` +
-                        `Please confirm my order. Thank you!`;
+        const message = `আসসালামু আলাইকুম! আমি একটি অর্ডার করতে চাই।\n\n` +
+                        `🛒 অর্ডার তথ্য:\n` +
+                        `${orderDetails}\n\n` +
+                        `${discount > 0 ? `ডিসকাউন্ট (10%): - Tk ${discount}\n` : ''}` +
+                        `${currentTip > 0 ? `টিপস: Tk ${currentTip}\n` : ''}` +
+                        `💰 মোট: Tk ${totalPrice}\n\n` +
+                        `অর্ডার আইডি: ${orderId}\n` +
+                        `কাস্টমার নাম: ${name}\n` +
+                        `পেমেন্ট মেথড: ${selectedPaymentMethod.toUpperCase()}\n` +
+                        `${last4 ? `লেনদেনের শেষ ৪টি ডিজিট: ${last4}\n` : ''}\n` +
+                        `অনুগ্রহ করে আমাকে সাহায্য করুন।`;
 
         window.open(`https://wa.me/${shopNumber}?text=${encodeURIComponent(message)}`, '_blank');
         
@@ -2249,160 +2274,4 @@ function setupEventListeners() {
             });
         });
     }
-
-    // Tip Logic
-    const tipCheckbox = document.getElementById('support-team-checkbox');
-    const tipOptions = document.getElementById('tip-options');
-    const tipBtns = document.querySelectorAll('.tip-btn');
-    const customTipInput = document.getElementById('custom-tip');
-    const createAccountCheckbox = document.getElementById('create-account-checkbox');
-    const passwordField = document.getElementById('account-password-field');
-    const contactInput = document.getElementById('customer-contact');
-
-    if (contactInput) {
-        contactInput.addEventListener('input', () => {
-            renderCheckoutSummary();
-        });
-    }
-
-    if (createAccountCheckbox) {
-        createAccountCheckbox.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                if (passwordField) passwordField.classList.remove('hidden');
-            } else {
-                if (passwordField) passwordField.classList.add('hidden');
-            }
-            renderCheckoutSummary();
-        });
-    }
-
-    if (tipCheckbox) {
-        tipCheckbox.addEventListener('change', (e) => {
-            if (e.target.checked) {
-                if (tipOptions) tipOptions.classList.remove('hidden');
-                // Default to 10%
-                tipPercentage = 10;
-                tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/10'));
-                const defaultBtn = document.querySelector('.tip-btn[data-tip="10"]');
-                if (defaultBtn) defaultBtn.classList.add('border-primary', 'bg-primary/10');
-                if (customTipInput) customTipInput.value = '';
-            } else {
-                if (tipOptions) tipOptions.classList.add('hidden');
-                tipPercentage = 0;
-                currentTip = 0;
-                tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/10'));
-                if (customTipInput) customTipInput.value = '';
-            }
-            renderCheckoutSummary();
-        });
-    }
-
-    tipBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
-            tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/10'));
-            btn.classList.add('border-primary', 'bg-primary/10');
-            tipPercentage = parseInt(btn.getAttribute('data-tip'));
-            if (customTipInput) customTipInput.value = '';
-            renderCheckoutSummary();
-        });
-    });
-
-    if (customTipInput) {
-        customTipInput.addEventListener('input', (e) => {
-            tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/10'));
-            tipPercentage = 0;
-            currentTip = parseInt(e.target.value) || 0;
-            renderCheckoutSummary();
-        });
-    }
-
-    // Payment Methods
-    document.querySelectorAll('.payment-method').forEach(method => {
-        method.onclick = () => {
-            selectedPaymentMethod = method.getAttribute('data-method');
-            document.querySelectorAll('.payment-method').forEach(m => {
-                m.classList.remove('border-primary', 'bg-primary/10');
-                const dot = m.querySelector('.w-2');
-                if (dot) dot.classList.add('hidden');
-            });
-            method.classList.add('border-primary', 'bg-primary/10');
-            const dot = method.querySelector('.w-2');
-            if (dot) dot.classList.remove('hidden');
-            
-            const details = document.getElementById('payment-details');
-            const instructions = document.getElementById('payment-instructions');
-            const whatsappContainer = document.getElementById('whatsapp-number-container');
-            const submitBtnText = document.getElementById('submit-btn-text');
-            const contactInput = document.getElementById('customer-contact');
-            
-            if (selectedPaymentMethod === 'whatsapp') {
-                if (details) details.classList.add('hidden');
-                if (whatsappContainer) whatsappContainer.classList.add('hidden');
-                if (contactInput) contactInput.required = false;
-                if (submitBtnText) {
-                    submitBtnText.innerHTML = `Place Order via WhatsApp <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>`;
-                    safeCreateIcons();
-                }
-            } else {
-                if (details) details.classList.remove('hidden');
-                if (instructions) {
-                    let methodLabel = '';
-                    let methodNumber = '';
-                    let methodType = '';
-                    let methodNote = '';
-                    
-                    if (selectedPaymentMethod === 'bkash') {
-                        methodLabel = 'বিকাশ';
-                        methodNumber = '01777340675';
-                        methodType = 'Make Payment';
-                        methodNote = 'পেমেন্ট অপশন ব্যবহার করুন। (Send Money না)';
-                    } else if (selectedPaymentMethod === 'nagad') {
-                        methodLabel = 'নগদ';
-                        methodNumber = '01634350957';
-                        methodType = 'সেন্ড মানি';
-                    } else if (selectedPaymentMethod === 'rocket') {
-                        methodLabel = 'রকেট';
-                        methodNumber = '01830036814'; // Defaulting to this as not provided for rocket specifically in prompt but used in old code
-                        methodType = 'সেন্ড মানি';
-                    }
-                    
-                    instructions.innerHTML = `
-                        <div class="p-4 bg-primary/5 border border-primary/10 rounded-2xl mb-4">
-                            <div class="flex items-center gap-3 mb-3">
-                                <div class="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center shadow-inner">
-                                    <i data-lucide="info" class="w-5 h-5 text-primary"></i>
-                                </div>
-                                <div>
-                                    <p class="text-sm font-black text-white uppercase tracking-tighter">${methodLabel} পেমেন্ট</p>
-                                    <p class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">${methodType} নির্দেশাবলী</p>
-                                </div>
-                            </div>
-                            <div class="space-y-3">
-                                <p class="text-xs text-zinc-400 leading-relaxed">
-                                    অর্ডার কনফার্ম করতে অনুগ্রহ করে নিচের নম্বরে <span class="text-primary font-bold">${methodType}</span> করুন। পেমেন্ট শেষে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।
-                                </p>
-                                ${methodNote ? `<p class="text-[11px] text-red-400 font-bold bg-red-400/10 p-2 rounded-lg border border-red-400/20">${methodNote}</p>` : ''}
-                                <div class="bg-black/40 p-4 rounded-xl border border-zinc-800 flex items-center justify-between group cursor-pointer hover:border-primary transition-colors" onclick="navigator.clipboard.writeText('${methodNumber}'); showToast('Number copied!', 'success')">
-                                    <div>
-                                        <p class="text-[9px] font-bold text-zinc-500 uppercase tracking-widest mb-1">${methodLabel} নম্বর (${methodType})</p>
-                                        <p class="text-xl font-black text-white tracking-widest">${methodNumber}</p>
-                                    </div>
-                                    <div class="w-8 h-8 rounded-lg bg-zinc-800 flex items-center justify-center group-hover:bg-primary transition-colors">
-                                        <i data-lucide="copy" class="w-4 h-4 text-zinc-400 group-hover:text-white"></i>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                    safeCreateIcons();
-                }
-                if (whatsappContainer) whatsappContainer.classList.remove('hidden');
-                if (contactInput) contactInput.required = true;
-                if (submitBtnText) {
-                    submitBtnText.innerHTML = `Place Order <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>`;
-                    safeCreateIcons();
-                }
-            }
-        };
-    });
 }
