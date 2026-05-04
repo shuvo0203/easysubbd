@@ -905,12 +905,6 @@ function renderProductDetail(slug) {
                     <!-- 2. Name & Info -->
                     <div class="mb-8">
                         <h1 class="text-4xl md:text-5xl font-black tracking-tighter mb-4 leading-none">${product.name}</h1>
-                        <div class="flex items-center gap-4">
-                            <div class="flex items-center text-yellow-500 gap-0.5">
-                                ${Array(5).fill(0).map((_, i) => `<i data-lucide="star" class="w-3 h-3 ${i < Math.round(product.rating || 5) ? 'fill-current' : ''} text-yellow-500"></i>`).join('')}
-                            </div>
-                            <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">${product.rating || '5.0'} Premium Service</span>
-                        </div>
                     </div>
 
                     <!-- 3. Dynamic Price Display -->
@@ -2143,7 +2137,6 @@ function resetFilters() {
 function applyFilters() {
     const minEl = document.getElementById('min-price');
     const maxEl = document.getElementById('max-price');
-    const ratingEl = document.getElementById('min-rating');
     const categoryEl = document.getElementById('category-filter');
     
     const min = minEl ? minEl.value : '';
