@@ -123,7 +123,10 @@ let users = JSON.parse(localStorage.getItem('easysub_users')) || [];
 let currentUser = JSON.parse(localStorage.getItem('easysub_current_user')) || null;
 let currentSlide = 0;
 let selectedCategory = null;
-let selectedPaymentMethod = null;
+let selectedPaymentMethod = 'bkash';
+let currentTip = 0;
+let selectedTipType = 'fixed';
+let selectedTipValue = 0;
 let currentSort = null;
 let filterState = { minPrice: null, maxPrice: null, category: null };
 let sliderInterval;
@@ -531,14 +534,44 @@ function renderCheckoutPage() {
                         
                         <!-- Show Your Support tip section -->
                         <div class="py-6 border-t border-zinc-800">
-                             <p class="text-sm font-bold text-zinc-200 mb-4 flex items-center gap-2">
-                                🤝 Show Your Support
-                             </p>
-                             <div class="grid grid-cols-4 gap-2 mb-4">
-                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="0">Tk 0</button>
-                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="10">Tk 10</button>
-                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="20">Tk 20</button>
-                                <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all text-xs font-bold" data-tip="50">Tk 50</button>
+                             <div class="flex items-center justify-between mb-4">
+                                <p class="text-sm font-bold text-zinc-200 flex items-center gap-2">
+                                   🤝 Show Your Support
+                                </p>
+                                <span class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Select an option</span>
+                             </div>
+                             
+                             <div class="space-y-4">
+                                <!-- Percentage Options -->
+                                <div class="grid grid-cols-3 gap-2">
+                                   <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all group" data-tip-type="percent" data-tip-value="10">
+                                       <p class="text-xs font-black text-zinc-100 group-hover:text-primary transition-colors">10%</p>
+                                       <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest tip-calc-10">Tk 0</p>
+                                   </button>
+                                   <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all group" data-tip-type="percent" data-tip-value="15">
+                                       <p class="text-xs font-black text-zinc-100 group-hover:text-primary transition-colors">15%</p>
+                                       <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest tip-calc-15">Tk 0</p>
+                                   </button>
+                                   <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all group" data-tip-type="percent" data-tip-value="20">
+                                       <p class="text-xs font-black text-zinc-100 group-hover:text-primary transition-colors">20%</p>
+                                       <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest tip-calc-20">Tk 0</p>
+                                   </button>
+                                </div>
+
+                                <!-- Fixed Amount Options -->
+                                <div class="grid grid-cols-5 gap-2">
+                                   <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="0">Tk 0</button>
+                                   <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="20">Tk 20</button>
+                                   <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="50">Tk 50</button>
+                                   <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="100">Tk 100</button>
+                                   <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="200">Tk 200</button>
+                                </div>
+
+                                <!-- Custom Amount -->
+                                <div class="relative">
+                                    <span class="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-xs font-black">Tk</span>
+                                    <input type="number" id="custom-tip-input" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-10 focus:outline-none focus:border-primary transition-colors text-xs font-bold" placeholder="কাস্টম অ্যামাউন্ট লিখুন">
+                                </div>
                              </div>
                         </div>
 
@@ -614,32 +647,51 @@ function renderCheckoutPage() {
     document.title = "Checkout | EasySub";
 }
 
-    // Re-initialize elements
-    checkoutItemsContainer = document.getElementById('checkout-items');
-    checkoutTotalElement = document.getElementById('checkout-total');
-    renderCheckoutSummary();
-    setupCheckoutListeners();
-    safeCreateIcons();
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    document.title = "Checkout | EasySub";
-}
-
 function setupCheckoutListeners() {
     safeSetSubmit('checkout-form', handleCheckout);
     
-    // Tip Selection
+    // Tip Selection Logic
     const tipBtns = document.querySelectorAll('.tip-option-btn');
+    const customTipInput = document.getElementById('custom-tip-input');
+
     tipBtns.forEach(btn => {
         btn.addEventListener('click', () => {
+            // Deselect all
             tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/20', 'text-white'));
+            if (customTipInput) customTipInput.value = '';
+
+            // Select current
             btn.classList.add('border-primary', 'bg-primary/20', 'text-white');
-            currentTip = parseInt(btn.getAttribute('data-tip')) || 0;
+            
+            const type = btn.getAttribute('data-tip-type');
+            const val = parseInt(btn.getAttribute('data-tip-value'));
+
+            if (type === 'percent') {
+                selectedTipType = 'percent';
+                selectedTipValue = val;
+            } else {
+                selectedTipType = 'fixed';
+                selectedTipValue = val;
+                currentTip = val;
+            }
             renderCheckoutSummary();
         });
     });
 
+    if (customTipInput) {
+        customTipInput.addEventListener('input', (e) => {
+            // Deselect buttons
+            tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/20', 'text-white'));
+            
+            selectedTipType = 'fixed';
+            selectedTipValue = parseInt(e.target.value) || 0;
+            currentTip = selectedTipValue;
+            renderCheckoutSummary();
+        });
+    }
+
     // Default tip selection (Tk 0)
-    const defaultTipBtn = document.querySelector('.tip-option-btn[data-tip="0"]');
+    const defaultTipBtn = document.querySelector('.tip-option-btn[data-tip-type="fixed"][data-tip-value="0"]');
     if (defaultTipBtn) defaultTipBtn.click();
 
     const createAccountCheckbox = document.getElementById('create-account-checkbox');
@@ -1395,9 +1447,6 @@ function updateCartUI() {
     renderCheckoutSummary();
 }
 
-let currentTip = 0;
-let tipPercentage = 0;
-
 // --- Checkout Logic ---
 function renderCheckoutSummary() {
     const subTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
@@ -1419,6 +1468,26 @@ function renderCheckoutSummary() {
     }
 
     const discountedSubtotal = subTotal - discount;
+
+    // Update percentage tip labels on buttons based on discounted price
+    const tipCalc10 = document.querySelector('.tip-calc-10');
+    const tipCalc15 = document.querySelector('.tip-calc-15');
+    const tipCalc20 = document.querySelector('.tip-calc-20');
+    
+    const val10 = Math.round(discountedSubtotal * 0.10);
+    const val15 = Math.round(discountedSubtotal * 0.15);
+    const val20 = Math.round(discountedSubtotal * 0.20);
+    
+    if (tipCalc10) tipCalc10.textContent = `Tk ${val10}`;
+    if (tipCalc15) tipCalc15.textContent = `Tk ${val15}`;
+    if (tipCalc20) tipCalc20.textContent = `Tk ${val20}`;
+
+    // Calculate current tip value if percentage is selected
+    if (selectedTipType === 'percent') {
+        currentTip = Math.round(discountedSubtotal * (selectedTipValue / 100));
+    } else {
+        currentTip = selectedTipValue;
+    }
 
     // Tip Row
     const tipRow = document.getElementById('tip-row');
