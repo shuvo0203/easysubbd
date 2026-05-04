@@ -487,7 +487,7 @@ function renderCheckoutPage() {
     mainView.innerHTML = `
         <div id="checkout-view" class="py-20 container mx-auto px-4 max-w-4xl animate-fade-in">
             <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="flex items-center gap-2 text-zinc-400 hover:text-primary transition-colors mb-8 uppercase text-[10px] font-bold tracking-widest">
-                <i data-lucide="chevron-left" class="w-4 h-4"></i> কেনাকাটায় ফিরে যান
+                <i data-lucide="chevron-left" class="w-4 h-4"></i> Back to Shopping
             </a>
             
             <h2 class="text-4xl font-black tracking-tighter mb-12">অর্ডার সম্পন্ন করুন</h2>
@@ -528,20 +528,26 @@ function renderCheckoutPage() {
                     <!-- ২. Order Summary (তারপর) -->
                     <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8">
                         <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
-                            <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> অর্ডার সামারি
+                            <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Order Summary
                         </h3>
                         <div id="checkout-items" class="space-y-4 mb-6"></div>
                         
                         <!-- Show Your Support tip section -->
                         <div class="py-6 border-t border-zinc-800">
                              <div class="flex items-center justify-between mb-4">
-                                <p class="text-sm font-bold text-zinc-200 flex items-center gap-2">
-                                   🤝 Show Your Support
-                                </p>
-                                <span class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Select an option</span>
+                                <label class="flex items-center gap-4 cursor-pointer group">
+                                    <div class="relative flex items-center justify-center">
+                                        <input type="checkbox" id="tip-reveal-checkbox" class="peer appearance-none w-5 h-5 border-2 border-zinc-600 rounded bg-transparent checked:bg-primary checked:border-primary transition-all">
+                                        <i data-lucide="heart" class="absolute w-3 h-3 text-white opacity-0 peer-checked:opacity-100 pointer-events-none transition-opacity"></i>
+                                    </div>
+                                    <p class="text-sm font-bold text-zinc-200 flex items-center gap-2 group-hover:text-primary transition-colors">
+                                       🤝 Show Your Support
+                                    </p>
+                                </label>
                              </div>
                              
-                             <div class="space-y-4">
+                             <div id="tip-selector-container" class="space-y-4 hidden animate-scale-in">
+                                <p class="text-[10px] text-zinc-500 font-bold uppercase tracking-widest">Select an option</p>
                                 <!-- Percentage Options -->
                                 <div class="grid grid-cols-3 gap-2">
                                    <button type="button" class="tip-option-btn p-3 bg-zinc-800 border border-zinc-700 rounded-xl text-center hover:border-primary transition-all group" data-tip-type="percent" data-tip-value="10">
@@ -559,8 +565,7 @@ function renderCheckoutPage() {
                                 </div>
 
                                 <!-- Fixed Amount Options -->
-                                <div class="grid grid-cols-5 gap-2">
-                                   <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="0">Tk 0</button>
+                                <div class="grid grid-cols-4 gap-2">
                                    <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="20">Tk 20</button>
                                    <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="50">Tk 50</button>
                                    <button type="button" class="tip-option-btn p-2 bg-zinc-800 border border-zinc-700 rounded-lg text-center hover:border-primary transition-all text-[10px] font-bold" data-tip-type="fixed" data-tip-value="100">Tk 100</button>
@@ -577,52 +582,59 @@ function renderCheckoutPage() {
 
                         <div class="space-y-3 pt-6 border-t border-zinc-800">
                             <div class="flex justify-between items-center text-sm">
-                                <span class="text-zinc-500 uppercase text-[10px] font-bold tracking-widest">সাবটোটাল</span>
+                                <span class="text-zinc-500 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
                                 <span id="checkout-subtotal" class="font-bold text-zinc-300">Tk 0</span>
                             </div>
                             <div id="discount-row" class="hidden flex justify-between items-center text-sm text-emerald-500">
-                                <span class="uppercase text-[10px] font-bold tracking-widest">ডিসকাউন্ট (10%)</span>
+                                <span class="uppercase text-[10px] font-bold tracking-widest">Discount (10%)</span>
                                 <span id="checkout-discount" class="font-bold">- Tk 0</span>
                             </div>
                             <div id="tip-row" class="hidden flex justify-between items-center text-sm text-primary">
-                                <span class="uppercase text-[10px] font-bold tracking-widest">টিপস</span>
+                                <span class="uppercase text-[10px] font-bold tracking-widest">Support Tip</span>
                                 <span id="checkout-tip" class="font-bold">Tk 0</span>
                             </div>
                             <div class="flex justify-between items-center pt-2">
-                                <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">মোট পরিমাণ</span>
+                                <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Total Amount</span>
                                 <span id="checkout-total" class="text-2xl font-black text-primary">Tk 0</span>
                             </div>
                         </div>
                     </div>
 
                     <!-- ৩. Payment Method (সবার শেষে) -->
-                    <div class="space-y-4">
-                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পেমেন্ট মেথড</label>
+                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8 space-y-6">
+                        <h3 class="text-xl font-bold flex items-center gap-2">
+                            <i data-lucide="credit-card" class="w-5 h-5 text-primary"></i> পেমেন্ট মেথড ও তথ্য
+                        </h3>
+                        
                         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="bkash">
+                            <div class="payment-method p-4 bg-black/30 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="bkash">
                                 <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
                                 <span class="font-bold text-sm">bKash</span>
                             </div>
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="nagad">
+                            <div class="payment-method p-4 bg-black/30 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="nagad">
                                 <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
                                 <span class="font-bold text-sm">Nagad</span>
                             </div>
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="rocket">
+                            <div class="payment-method p-4 bg-black/30 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="rocket">
                                 <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
                                 <span class="font-bold text-sm">Rocket</span>
                             </div>
-                            <div class="payment-method p-4 bg-zinc-900 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="whatsapp">
+                            <div class="payment-method p-4 bg-black/30 border border-zinc-800 rounded-2xl cursor-pointer hover:border-primary transition-all flex items-center gap-3" data-method="whatsapp">
                                 <div class="w-4 h-4 rounded-full border-2 border-zinc-700 flex items-center justify-center"><div class="radio-dot w-2 h-2 rounded-full bg-primary hidden"></div></div>
                                 <span class="font-bold text-sm">WhatsApp</span>
                             </div>
                         </div>
-                    </div>
 
-                    <div id="payment-details" class="hidden space-y-4 p-6 bg-zinc-900 border border-primary/20 rounded-2xl">
-                        <div id="payment-instructions" class="space-y-2 text-sm text-zinc-400"></div>
-                        <div id="last-4-digits-container" class="relative">
-                            <i data-lucide="hash" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
-                            <input type="text" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন">
+                        <div id="payment-details-container" class="hidden animate-fade-in space-y-6 pt-6 border-t border-zinc-800">
+                            <div id="payment-instructions" class="space-y-4"></div>
+                            
+                            <div id="last-4-digits-container" class="space-y-3">
+                                <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পেমেন্ট ভেরিফিকেশন</label>
+                                <div class="relative">
+                                    <i data-lucide="hash" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
+                                    <input type="text" inputmode="numeric" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors font-bold" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন">
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -649,6 +661,27 @@ function renderCheckoutPage() {
 
 function setupCheckoutListeners() {
     safeSetSubmit('checkout-form', handleCheckout);
+
+    // Tip reveal logic
+    const tipRevealCheckbox = document.getElementById('tip-reveal-checkbox');
+    const tipSelectorContainer = document.getElementById('tip-selector-container');
+    if (tipRevealCheckbox && tipSelectorContainer) {
+        tipRevealCheckbox.addEventListener('change', (e) => {
+            if (e.target.checked) {
+                tipSelectorContainer.classList.remove('hidden');
+            } else {
+                tipSelectorContainer.classList.add('hidden');
+                // Reset tip if unchecked
+                selectedTipType = 'fixed';
+                selectedTipValue = 0;
+                currentTip = 0;
+                const tipBtns = document.querySelectorAll('.tip-option-btn');
+                tipBtns.forEach(b => b.classList.remove('border-primary', 'bg-primary/20', 'text-white'));
+                if (document.getElementById('custom-tip-input')) document.getElementById('custom-tip-input').value = '';
+                renderCheckoutSummary();
+            }
+        });
+    }
     
     // Tip Selection Logic
     const tipBtns = document.querySelectorAll('.tip-option-btn');
@@ -690,9 +723,9 @@ function setupCheckoutListeners() {
         });
     }
 
-    // Default tip selection (Tk 0)
-    const defaultTipBtn = document.querySelector('.tip-option-btn[data-tip-type="fixed"][data-tip-value="0"]');
-    if (defaultTipBtn) defaultTipBtn.click();
+    // Default payment selection
+    const defaultPaymentMethod = document.querySelector('.payment-method[data-method="bkash"]');
+    if (defaultPaymentMethod) defaultPaymentMethod.click();
 
     const createAccountCheckbox = document.getElementById('create-account-checkbox');
     if (createAccountCheckbox) {
@@ -721,9 +754,8 @@ function setupCheckoutListeners() {
             const dot = method.querySelector('.radio-dot');
             if (dot) dot.classList.remove('hidden');
 
-            const details = document.getElementById('payment-details');
+            const details = document.getElementById('payment-details-container');
             const instructions = document.getElementById('payment-instructions');
-            const last4Container = document.getElementById('last-4-digits-container');
             const submitBtnText = document.getElementById('submit-btn-text');
             const subTotal = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
             
@@ -747,37 +779,58 @@ function setupCheckoutListeners() {
                     if (type === 'bkash') {
                         html = `
                             <div class="space-y-4">
-                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> বিকাশে পেমেন্ট করার নিয়ম:</p>
-                                <div class="bg-black/50 p-4 rounded-xl border border-zinc-800 space-y-2">
-                                    <p class="text-sm">✅ বিকাশ নম্বর: <span class="text-primary font-black">01777340675</span></p>
-                                    <p class="text-sm">👉 <span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">"Make Payment"</span> অপশন ব্যবহার করুন (Send Money নয়)</p>
-                                    <p class="text-lg font-black text-white mt-2">💰 মোট পরিমাণ: Tk ${totalPrice}</p>
+                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> পেমেন্ট করার নিয়ম:</p>
+                                <div class="bg-black/50 p-6 rounded-2xl border border-zinc-800 space-y-4">
+                                    <div class="flex items-center justify-between bg-zinc-900 p-5 rounded-xl border border-zinc-700 group cursor-pointer hover:border-primary transition-all" onclick="navigator.clipboard.writeText('01777340675'); showToast('নম্বর কপি হয়েছে!', 'success')">
+                                        <div>
+                                            <p class="text-sm font-bold text-zinc-400 mb-1">বিকাশ নম্বর</p>
+                                            <p class="text-2xl font-black text-white tracking-widest">01777340675</p>
+                                        </div>
+                                        <i data-lucide="copy" class="w-6 h-6 text-zinc-500 group-hover:text-primary transition-colors"></i>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <p class="text-sm">👉 <span class="text-primary font-black uppercase text-base underline">"Make Payment"</span> অপশন ব্যবহার করার জন্য অনুরোধ করা হলো। (পেমেন্ট শেষে ৪ ডিজিট দিন)</p>
+                                        <p class="text-xl font-black text-white mt-4 border-t border-zinc-800 pt-4">💰 মোট পরিমাণ: <span class="text-primary text-3xl">Tk ${totalPrice}</span></p>
+                                    </div>
                                 </div>
-                                <p class="text-xs text-zinc-500">অর্ডার কনফার্ম করতে পেমেন্ট করে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।</p>
                             </div>
                         `;
                     } else if (type === 'nagad') {
                         html = `
                             <div class="space-y-4">
-                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> নগদে পেমেন্ট করার নিয়ম:</p>
-                                <div class="bg-black/50 p-4 rounded-xl border border-zinc-800 space-y-2">
-                                    <p class="text-sm">✅ নগদ নম্বর: <span class="text-primary font-black">01634350957</span></p>
-                                    <p class="text-sm">👉 <span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">"সেন্ড মানি"</span> অপশন ব্যবহার করুন</p>
-                                    <p class="text-lg font-black text-white mt-2">💰 মোট পরিমাণ: Tk ${totalPrice}</p>
+                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> পেমেন্ট করার নিয়ম:</p>
+                                <div class="bg-black/50 p-6 rounded-2xl border border-zinc-800 space-y-4">
+                                    <div class="flex items-center justify-between bg-zinc-900 p-5 rounded-xl border border-zinc-700 group cursor-pointer hover:border-primary transition-all" onclick="navigator.clipboard.writeText('01634350957'); showToast('নম্বর কপি হয়েছে!', 'success')">
+                                        <div>
+                                            <p class="text-sm font-bold text-zinc-400 mb-1">নগদ নম্বর</p>
+                                            <p class="text-2xl font-black text-white tracking-widest">01634350957</p>
+                                        </div>
+                                        <i data-lucide="copy" class="w-6 h-6 text-zinc-500 group-hover:text-primary transition-colors"></i>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <p class="text-sm">👉 <span class="text-orange-500 font-black uppercase text-base underline">"সেন্ড মানি"</span> অপশন ব্যবহার করুন।</p>
+                                        <p class="text-xl font-black text-white mt-4 border-t border-zinc-800 pt-4">💰 মোট পরিমাণ: <span class="text-primary text-3xl">Tk ${totalPrice}</span></p>
+                                    </div>
                                 </div>
-                                <p class="text-xs text-zinc-500">অর্ডার কনফার্ম করতে পেমেন্ট করে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।</p>
                             </div>
                         `;
                     } else if (type === 'rocket') {
                         html = `
                             <div class="space-y-4">
-                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> রকেটে পেমেন্ট করার নিয়ম:</p>
-                                <div class="bg-black/50 p-4 rounded-xl border border-zinc-800 space-y-2">
-                                    <p class="text-sm">✅ রকেট নম্বর: <span class="text-primary font-black">01830036814</span></p>
-                                    <p class="text-sm">👉 <span class="bg-primary/20 text-primary px-2 py-0.5 rounded font-bold">"Send Money"</span> অপশন ব্যবহার করুন</p>
-                                    <p class="text-lg font-black text-white mt-2">💰 মোট পরিমাণ: Tk ${totalPrice}</p>
+                                <p class="font-bold text-white flex items-center gap-2"><i data-lucide="info" class="w-4 h-4 text-primary"></i> পেমেন্ট করার নিয়ম:</p>
+                                <div class="bg-black/50 p-6 rounded-2xl border border-zinc-800 space-y-4">
+                                    <div class="flex items-center justify-between bg-zinc-900 p-5 rounded-xl border border-zinc-700 group cursor-pointer hover:border-primary transition-all" onclick="navigator.clipboard.writeText('01830036814'); showToast('নম্বর কপি হয়েছে!', 'success')">
+                                        <div>
+                                            <p class="text-sm font-bold text-zinc-400 mb-1">রকেট নম্বর</p>
+                                            <p class="text-2xl font-black text-white tracking-widest">01830036814</p>
+                                        </div>
+                                        <i data-lucide="copy" class="w-6 h-6 text-zinc-500 group-hover:text-primary transition-colors"></i>
+                                    </div>
+                                    <div class="space-y-3">
+                                        <p class="text-sm">👉 <span class="text-purple-500 font-black uppercase text-base underline">"Send Money"</span> অপশন ব্যবহার করুন।</p>
+                                        <p class="text-xl font-black text-white mt-4 border-t border-zinc-800 pt-4">💰 মোট পরিমাণ: <span class="text-primary text-3xl">Tk ${totalPrice}</span></p>
+                                    </div>
                                 </div>
-                                <p class="text-xs text-zinc-500">অর্ডার কনফার্ম করতে পেমেন্ট করে স্ক্রিনশট এবং পেমেন্ট নম্বরের শেষ ৪টি ডিজিট দিন।</p>
                             </div>
                         `;
                     }
@@ -1526,13 +1579,13 @@ function renderCheckoutSummary() {
                     <div>
                         <p class="text-sm font-bold text-zinc-100 mb-1">${item.name}</p>
                         <div class="flex items-center gap-2">
-                            <span class="text-[10px] text-zinc-500 font-black uppercase tracking-widest bg-zinc-800 px-2 py-0.5 rounded-md">পরিমাণ: ${item.quantity}</span>
+                            <span class="text-[10px] text-zinc-500 font-black uppercase tracking-widest bg-zinc-800 px-2 py-0.5 rounded-md">QTY: ${item.quantity}</span>
                             ${item.variant && item.variant !== 'Default' ? `<span class="text-[10px] text-blue-500 font-black uppercase tracking-widest bg-blue-500/10 px-2 py-0.5 rounded-md">${item.variant}</span>` : ''}
                         </div>
                     </div>
                 </div>
                 <div class="text-right whitespace-nowrap ml-4">
-                    <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5">মূল্য</p>
+                    <p class="text-[9px] text-zinc-500 font-bold uppercase tracking-widest mb-0.5">Price</p>
                     <p class="text-base font-black text-white">Tk ${item.price * item.quantity}</p>
                 </div>
             </div>
@@ -1684,17 +1737,32 @@ async function handleCheckout(e) {
         const shopNumber = '8801830036814';
         const orderDetails = cart.map(item => `- ${item.name} (${item.variant}): Tk ${item.price * item.quantity}`).join('\n');
         
-        const message = `আসসালামু আলাইকুম! আমি একটি অর্ডার করতে চাই।\n\n` +
-                        `🛒 অর্ডার তথ্য:\n` +
-                        `${orderDetails}\n\n` +
-                        `${discount > 0 ? `ডিসকাউন্ট (10%): - Tk ${discount}\n` : ''}` +
-                        `${currentTip > 0 ? `টিপস: Tk ${currentTip}\n` : ''}` +
-                        `💰 মোট: Tk ${totalPrice}\n\n` +
-                        `অর্ডার আইডি: ${orderId}\n` +
-                        `কাস্টমার নাম: ${name}\n` +
-                        `পেমেন্ট মেথড: ${selectedPaymentMethod.toUpperCase()}\n` +
-                        `${last4 ? `লেনদেনের শেষ ৪টি ডিজিট: ${last4}\n` : ''}\n` +
-                        `অনুগ্রহ করে আমাকে সাহায্য করুন।`;
+        let message = '';
+        if (selectedPaymentMethod === 'whatsapp') {
+            message = `আসসালামু আলাইকুম! আমি একটি অর্ডার করতে চাই।\n\n` +
+                      `🛒 অর্ডার তথ্য:\n` +
+                      `${orderDetails}\n\n` +
+                      `${discount > 0 ? `ডিসকাউন্ট (10%): - Tk ${discount}\n` : ''}` +
+                      `${currentTip > 0 ? `টিপস: Tk ${currentTip}\n` : ''}` +
+                      `💰 মোট: Tk ${totalPrice}\n\n` +
+                      `অর্ডার আইডি: ${orderId}\n` +
+                      `কাস্টমার নাম: ${name}\n` +
+                      `অনুগ্রহ করে আমাকে বিস্তারিত জানিয়ে সাহায্য করুন।`;
+        } else {
+             message = `আসসালামু আলাইকুম! আমি পেমেন্ট সম্পন্ন করে একটি অর্ডার করেছি।\n\n` +
+                       `🛒 অর্ডার তথ্য:\n` +
+                       `${orderDetails}\n\n` +
+                       `${discount > 0 ? `ডিসকাউন্ট (10%): - Tk ${discount}\n` : ''}` +
+                       `${currentTip > 0 ? `টিপস: Tk ${currentTip}\n` : ''}` +
+                       `💰 মোট: Tk ${totalPrice}\n\n` +
+                       `✅ পেমেন্ট তথ্য:\n` +
+                       `মেথড: ${selectedPaymentMethod.toUpperCase()}\n` +
+                       `লেনদেনের শেষ ৪ ডিজিট: ${last4}\n\n` +
+                       `👤 কাস্টমার তথ্য:\n` +
+                       `নাম: ${name}\n` +
+                       `ID: ${orderId}\n\n` +
+                       `অনুগ্রহ করে পেমেন্ট চেক করে আমার অর্ডারটি কনফার্ম করুন। ধন্যবাদ!`;
+        }
 
         window.open(`https://wa.me/${shopNumber}?text=${encodeURIComponent(message)}`, '_blank');
         
