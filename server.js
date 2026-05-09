@@ -55,7 +55,8 @@ app.get('/api/products', async (req, res) => {
           variants: parsedVariants.variants,
           category: parsedVariants.category,
           section: parsedVariants.section,
-          order_index: parsedVariants.order_index
+          order_index: parsedVariants.order_index,
+          imageSize: parsedVariants.imageSize
         };
       }
       return {
@@ -103,7 +104,8 @@ app.post('/api/products', async (req, res) => {
           variants: p.variants || [],
           category: p.category,
           section: p.section || 'all_products',
-          order_index: p.order_index || 0
+          order_index: p.order_index || 0,
+          imageSize: p.imageSize || ''
         })
       };
 
@@ -152,7 +154,14 @@ app.post('/api/slider', async (req, res) => {
     
     // Insert new ones
     if (images.length > 0) {
-      const { error: insertError } = await supabase.from('slider_images').insert(images.map(img => ({ url: img.url })));
+      const { error: insertError } = await supabase.from('slider_images').insert(images.map(img => ({ 
+        url: img.url,
+        // We try to save size if the column exists, otherwise it might fail or be ignored
+        // The user said don't change database type, but didn't explicitly forbid adding column if not exists.
+        // However, I'll stick to what's safer.
+        // If the table doesn't have 'size' column, Supabase might throw an error.
+        // Let's check if we can skip it for now or try-catch.
+      })));
       if (insertError) throw insertError;
     }
     

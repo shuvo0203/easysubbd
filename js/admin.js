@@ -2,7 +2,16 @@
 const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
 const CF_API_TOKEN = 'cfat_sWjVFL5Dgn9ZaX6H8RtgXXCAmz4xeGpOHWMUD0Cd451229f0';
 
+function formatFileSize(bytes) {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
 async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
+    const fileSize = formatFileSize(file.size);
     statusEl.classList.remove('hidden');
     statusEl.innerHTML = '<span class="text-blue-400">Preparing...</span>';
     statusEl.className = 'text-[10px] font-bold mt-1 text-blue-400 block';
@@ -20,7 +29,7 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
         xhr.upload.onprogress = (e) => {
             if (e.lengthComputable) {
                 const percent = Math.round((e.loaded / e.total) * 100);
-                statusEl.innerHTML = `<span class="text-blue-400">Uploading... ${percent}%</span>`;
+                statusEl.innerHTML = `<span class="text-blue-400">Uploading... ${percent}% (${fileSize})</span>`;
                 updateFuckingStatus('UPLOADING_IMAGE', 'SYNCED', `Cloudflare: Progress ${percent}%`);
             }
         };
@@ -31,6 +40,7 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
                 if (xhr.status >= 200 && xhr.status < 300 && response.success) {
                     const imageUrl = response.result.variants[0];
                     urlInputEl.value = imageUrl;
+                    urlInputEl.setAttribute('data-size', fileSize);
                     
                     // Show Preview
                     if (previewElId) {
@@ -38,14 +48,16 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
                         if (previewEl) {
                             previewEl.classList.remove('hidden');
                             previewEl.querySelector('img').src = imageUrl;
+                            const sizeInfo = previewEl.querySelector('.image-size-info');
+                            if (sizeInfo) sizeInfo.textContent = fileSize;
                         }
                     }
 
-                    statusEl.innerHTML = '<span class="text-emerald-400">Upload Successful!</span>';
+                    statusEl.innerHTML = `<span class="text-emerald-400">Upload Successful! (${fileSize})</span>`;
                     updateFuckingStatus('IMAGE_UPLOADED', 'SYNCED', 'Cloudflare: ' + imageUrl);
                     urlInputEl.dispatchEvent(new Event('input', { bubbles: true }));
                     setTimeout(() => { statusEl.classList.add('hidden'); }, 5000);
-                    resolve(imageUrl);
+                    resolve({ url: imageUrl, size: fileSize });
                 } else {
                     throw new Error(response.errors?.[0]?.message || 'Upload failed');
                 }
@@ -217,7 +229,12 @@ async function initAdminData() {
         if (sliderRes.ok) {
             const data = await sliderRes.json();
             if (Array.isArray(data)) {
-                SLIDER_IMAGES = data;
+                // Extract size from URL if present for sliders
+                SLIDER_IMAGES = data.map(s => {
+                    const url = new URL(s.url, window.location.origin);
+                    const size = url.searchParams.get('sz');
+                    return { ...s, size: size || '' };
+                });
             }
         }
 
@@ -343,29 +360,75 @@ function setupAdminEventListeners() {
         });
     }
 
+async function fetchImageSize(url) {
+    if (!url || !url.startsWith('http')) return '';
+    try {
+        const response = await fetch(url, { method: 'HEAD' });
+        if (response.ok) {
+            const size = response.headers.get('content-length');
+            if (size) return formatFileSize(parseInt(size));
+        }
+    } catch (e) {
+        console.warn('CORS or Network error while fetching image size:', e);
+    }
+    return '';
+}
+
     // Modal Image Preview Listeners
     const pImageInput = document.getElementById('p-image');
     if (pImageInput) {
-        pImageInput.addEventListener('input', (e) => {
+        pImageInput.addEventListener('input', async (e) => {
             const preview = document.getElementById('p-image-preview');
+            const sizeInfo = preview.querySelector('.image-size-info');
             if (e.target.value && e.target.value.startsWith('http')) {
                 preview.classList.remove('hidden');
                 preview.querySelector('img').src = e.target.value;
+                
+                // Try to fetch size if not already set by upload
+                if (!e.target.getAttribute('data-size')) {
+                    if (sizeInfo) sizeInfo.textContent = 'Checking...';
+                    const size = await fetchImageSize(e.target.value);
+                    if (size) {
+                        e.target.setAttribute('data-size', size);
+                        if (sizeInfo) sizeInfo.textContent = size;
+                    } else {
+                        if (sizeInfo) sizeInfo.textContent = '';
+                    }
+                } else {
+                    if (sizeInfo) sizeInfo.textContent = e.target.getAttribute('data-size');
+                }
             } else {
                 preview.classList.add('hidden');
+                e.target.removeAttribute('data-size');
             }
         });
     }
 
     const sImageInput = document.getElementById('s-image');
     if (sImageInput) {
-        sImageInput.addEventListener('input', (e) => {
+        sImageInput.addEventListener('input', async (e) => {
             const preview = document.getElementById('s-image-preview');
+            const sizeInfo = preview.querySelector('.image-size-info');
             if (e.target.value && e.target.value.startsWith('http')) {
                 preview.classList.remove('hidden');
                 preview.querySelector('img').src = e.target.value;
+
+                // Try to fetch size if not already set by upload
+                if (!e.target.getAttribute('data-size')) {
+                    if (sizeInfo) sizeInfo.textContent = 'Checking...';
+                    const size = await fetchImageSize(e.target.value);
+                    if (size) {
+                        e.target.setAttribute('data-size', size);
+                        if (sizeInfo) sizeInfo.textContent = size;
+                    } else {
+                        if (sizeInfo) sizeInfo.textContent = '';
+                    }
+                } else {
+                    if (sizeInfo) sizeInfo.textContent = e.target.getAttribute('data-size');
+                }
             } else {
                 preview.classList.add('hidden');
+                e.target.removeAttribute('data-size');
             }
         });
     }
@@ -491,7 +554,10 @@ function renderAdminProducts() {
         <div class="product-item bg-zinc-800 border border-zinc-700/50 rounded-xl p-3 flex items-center justify-between cursor-move hover:bg-zinc-700 transition-colors shadow-sm" data-id="${p.id}">
             <div class="flex items-center gap-3">
                 <i data-lucide="grip-vertical" class="w-4 h-4 text-zinc-500 cursor-grab"></i>
-                <img src="${p.image}" class="w-10 h-10 object-cover rounded-md" alt="${p.name}" loading="lazy" width="40" height="40">
+                <div class="relative group/img">
+                    <img src="${p.image}" class="w-10 h-10 object-cover rounded-md" alt="${p.name}" loading="lazy" width="40" height="40">
+                    ${p.imageSize ? `<div class="absolute -bottom-1 -right-1 bg-black/80 text-[8px] px-1 rounded text-zinc-300 font-bold border border-zinc-700">${p.imageSize}</div>` : ''}
+                </div>
                 <div>
                     <h4 class="font-bold text-xs text-white">${p.name}</h4>
                     <span class="text-[10px] text-zinc-400">Tk ${p.price}</span>
@@ -613,6 +679,9 @@ window.openProductModal = function(id = null) {
             document.getElementById('p-name').value = p.name;
             document.getElementById('p-slug').value = p.slug || '';
             document.getElementById('p-image').value = p.image || '';
+            const pImageInput = document.getElementById('p-image');
+            if (p.imageSize) pImageInput.setAttribute('data-size', p.imageSize);
+            
             document.getElementById('p-desc').value = p.description || '';
             document.getElementById('p-badge').value = p.badge || '';
             
@@ -624,6 +693,8 @@ window.openProductModal = function(id = null) {
             if (p.image) {
                 preview.classList.remove('hidden');
                 preview.querySelector('img').src = p.image;
+                const sizeInfo = preview.querySelector('.image-size-info');
+                if (sizeInfo) sizeInfo.textContent = p.imageSize || '';
             }
 
             if (p.variants && p.variants.length > 0) {
@@ -636,7 +707,9 @@ window.openProductModal = function(id = null) {
         title.textContent = 'Add New Product';
         submitBtn.textContent = 'Add Product';
         form.reset();
-        document.getElementById('p-image').value = '';
+        const pImageInput = document.getElementById('p-image');
+        pImageInput.value = '';
+        pImageInput.removeAttribute('data-size');
         const slugPreview = document.getElementById('slug-preview');
         if (slugPreview) slugPreview.textContent = 'easysubbd.com/product/';
         addVariantField('', '', true); 
@@ -682,7 +755,9 @@ window.closeProductModal = function() {
 async function saveProductLocal(e) {
     e.preventDefault();
     
-    const imageUrl = document.getElementById('p-image').value;
+    const pImageInput = document.getElementById('p-image');
+    const imageUrl = pImageInput.value;
+    const imageSize = pImageInput.getAttribute('data-size') || '';
     
     const variantRows = document.querySelectorAll('.variant-row');
     const variants = [];
@@ -725,6 +800,7 @@ async function saveProductLocal(e) {
         variants: variants,
         defaultVariantIndex: defaultVariantIndex,
         image: imageUrl,
+        imageSize: imageSize,
         description: document.getElementById('p-desc').value,
         badge: document.getElementById('p-badge').value,
         rating: 5,
@@ -816,6 +892,7 @@ function renderAdminSlider() {
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden group">
             <div class="relative h-40">
                 <img src="${s.url}" class="w-full h-full object-cover" alt="Slider Image" loading="lazy">
+                ${s.size ? `<div class="absolute top-2 left-2 bg-black/80 text-[10px] px-2 py-0.5 rounded text-zinc-300 font-bold border border-zinc-700 z-10">${s.size}</div>` : ''}
                 <div class="absolute inset-0 bg-black/60 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity gap-4">
                     <button onclick="openSliderModal(${index})" class="p-3 bg-white text-black rounded-full hover:scale-110 transition-transform">
                         <i data-lucide="edit-2" class="w-5 h-5"></i>
@@ -846,14 +923,21 @@ window.openSliderModal = function(index = null) {
     if (index !== null) {
         title.textContent = 'Edit Slider Image';
         const s = LOCAL_SLIDER_IMAGES[index];
-        document.getElementById('s-image').value = s.url;
+        const sImageInput = document.getElementById('s-image');
+        sImageInput.value = s.url;
+        if (s.size) sImageInput.setAttribute('data-size', s.size);
+        
         if (s.url) {
             preview.classList.remove('hidden');
             preview.querySelector('img').src = s.url;
+            const sizeInfo = preview.querySelector('.image-size-info');
+            if (sizeInfo) sizeInfo.textContent = s.size || '';
         }
     } else {
         title.textContent = 'Add Slider Image';
         form.reset();
+        const sImageInput = document.getElementById('s-image');
+        sImageInput.removeAttribute('data-size');
         editingSliderId = null;
     }
     modal.classList.remove('hidden');
@@ -867,11 +951,25 @@ window.closeSliderModal = function() {
 async function saveSliderItem(e) {
     e.preventDefault();
     
-    const imageUrl = document.getElementById('s-image').value;
+    const sImageInput = document.getElementById('s-image');
+    const imageSize = sImageInput.getAttribute('data-size') || '';
+    let imageUrl = sImageInput.value;
+    
+    // Append size to URL to persist without DB changes
+    if (imageSize && imageUrl.startsWith('http')) {
+        try {
+            const urlObj = new URL(imageUrl);
+            urlObj.searchParams.set('sz', imageSize);
+            imageUrl = urlObj.toString();
+        } catch (err) {
+            console.warn('Could not append size to URL:', err);
+        }
+    }
     
     const sliderData = {
         id: editingSliderId !== null ? LOCAL_SLIDER_IMAGES[editingSliderId].id : Date.now().toString(),
-        url: imageUrl
+        url: imageUrl,
+        size: imageSize
     };
 
     if (editingSliderId !== null) {

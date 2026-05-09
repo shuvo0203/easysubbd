@@ -59,7 +59,7 @@ window.fetch = async function(url, options) {
                         const products = data.map(p => {
                             let parsedVariants = typeof p.variants === 'string' ? JSON.parse(p.variants) : (p.variants || []);
                             if (!Array.isArray(parsedVariants) && parsedVariants.isContainer) {
-                                return { ...p, variants: parsedVariants.variants, category: parsedVariants.category, section: parsedVariants.section, order_index: parsedVariants.order_index };
+                                return { ...p, variants: parsedVariants.variants, category: parsedVariants.category, section: parsedVariants.section, order_index: parsedVariants.order_index, imageSize: parsedVariants.imageSize };
                             }
                             return { ...p, variants: parsedVariants, section: 'all_products', order_index: 0 };
                         });
@@ -80,7 +80,7 @@ window.fetch = async function(url, options) {
                             description: p.description,
                             badge: p.badge,
                             rating: p.rating || 0,
-                            variants: JSON.stringify({ isContainer: true, variants: p.variants || [], category: p.category, section: p.section || 'all_products', order_index: p.order_index || 0 })
+                            variants: JSON.stringify({ isContainer: true, variants: p.variants || [], category: p.category, section: p.section || 'all_products', order_index: p.order_index || 0, imageSize: p.imageSize || '' })
                         }));
                         await originalFetch(`${SUPABASE_URL}/rest/v1/products?id=neq.non-existent-id`, { method: 'DELETE', headers: HEADERS });
                         await originalFetch(`${SUPABASE_URL}/rest/v1/products`, { method: 'POST', headers: { ...HEADERS, 'Prefer': 'return=minimal' }, body: JSON.stringify(toInsert) });
