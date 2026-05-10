@@ -632,7 +632,7 @@ function renderCheckoutPage() {
                                 <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পেমেন্ট ভেরিফিকেশন</label>
                                 <div class="relative">
                                     <i data-lucide="hash" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
-                                    <input type="text" inputmode="numeric" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors font-bold" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন">
+                                    <input type="text" inputmode="numeric" pattern="\d*" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors font-bold" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন">
                                 </div>
                             </div>
                         </div>
@@ -1647,39 +1647,62 @@ async function handleCheckout(e) {
     const totalPrice = discountedSubtotal + currentTip;
     const orderId = 'ES' + Math.floor(Math.random() * 1000000);
     
-    // Handle Account Creation
-    if (createAccount) {
-        try {
-            const userRes = await fetch('/api/users', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name,
-                    email,
-                    phone,
-                    password
-                })
-            });
-            if (!userRes.ok) {
-                const err = await userRes.json();
-                throw new Error(err.error || 'Failed to create account');
+    let ip = 'Unknown';
+    try {
+        const ipRes = await fetch('https://api.ipify.org?format=json');
+        const ipData = await ipRes.json();
+        ip = ipData.ip;
+    } catch(e) {}
+    const device = navigator.userAgent;
+
+    // Handle Identity / User Sync
+    try {
+        const usersRes = await fetch('/api/users');
+        if (usersRes.ok) {
+            const users = await usersRes.json();
+            const existingUser = users.find(u => (email && u.email === email) || (phone && u.phone === phone));
+            
+            if (existingUser) {
+                // Link order, update user
+                let ipHistory = existingUser.ip_history || [];
+                if (!ipHistory.includes(ip)) ipHistory.push(ip);
+                let tag = existingUser.customer_tag || 'new';
+                const newCount = (existingUser.order_count || 1) + 1;
+                const newSpent = (existingUser.total_spent || 0) + totalPrice;
+                
+                if (ipHistory.length >= 4) tag = 'suspicious';
+                else if (newSpent >= 2000) tag = 'vip';
+                else if (newCount >= 2) tag = 'returning';
+                
+                await fetch('/api/users', {
+                    method: 'PATCH',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        id: existingUser.id, email: existingUser.email, phone: existingUser.phone,
+                        ip_history: ipHistory, order_count: newCount, total_spent: newSpent,
+                        customer_tag: tag, last_seen: new Date().toISOString()
+                    })
+                });
+            } else {
+                // Create user if not exists
+                await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        name, email, phone, password: password || '',
+                        ip_history: [ip], order_count: 1, total_spent: totalPrice,
+                        customer_tag: 'new', first_seen: new Date().toISOString(), last_seen: new Date().toISOString()
+                    })
+                });
+                
+                if (createAccount) {
+                    currentUser = { name, email, phone };
+                    localStorage.setItem('easysub_current_user', JSON.stringify(currentUser));
+                }
             }
-            // Auto login
-            currentUser = { name, email, phone };
-            localStorage.setItem('easysub_current_user', JSON.stringify(currentUser));
-        } catch (err) {
-            console.error('Account creation failed:', err);
-            // Continue with order even if account creation fails? 
-            // User said "account opening and checkout dutoy eksathe hoye jacce"
-            // If it fails, maybe we should stop?
-            showToast(err.message, 'error');
-            if (submitBtn) {
-                submitBtn.disabled = false;
-                if (submitBtnText) submitBtnText.innerHTML = originalBtnContent;
-                safeCreateIcons();
-            }
-            return;
         }
+    } catch(err) {
+        console.warn('User sync failed:', err);
     }
 
     const newOrder = {
@@ -1689,7 +1712,7 @@ async function handleCheckout(e) {
         total: totalPrice,
         tip: currentTip,
         discount: discount,
-        status: 'Confirmed',
+        status: 'Pending',
         paymentMethod: last4 ? `${selectedPaymentMethod} - ${last4}` : selectedPaymentMethod,
         customer: {
             name: name,
@@ -1697,7 +1720,10 @@ async function handleCheckout(e) {
             email: email,
             whatsapp: phone,
             last4: last4
-        }
+        },
+        ip_address: ip,
+        device_type: device,
+        pixel_purchase_fired: false
     };
 
     // Sync order to server instantly - WAIT for it
@@ -1717,15 +1743,9 @@ async function handleCheckout(e) {
         orders.unshift(newOrder);
         localStorage.setItem('orders', JSON.stringify(orders));
 
-        // Task 5 — Purchase Event
-        if (typeof fbq !== 'undefined') {
-            fbq('track', 'Purchase', {
-                currency: 'BDT',
-                value: totalPrice,
-                content_ids: newOrder.items.map(item => item.id),
-                content_type: 'product'
-            });
-        }
+        // Note: Purchase pixel event moved to Admin confirmation step
+        window.orderPlacedSuccessfully = true;
+        localStorage.removeItem('checkout_abandoned_candidate');
 
         // Open WhatsApp
         const shopNumber = '8801830036814';
@@ -2405,3 +2425,83 @@ function setupEventListeners() {
         });
     }
 }
+
+// Facebook Pixel & Abandoned Checkout Logic
+let abandonedTimer;
+document.addEventListener('blur', function(e) {
+    if (e.target && e.target.id === 'customer-contact') {
+        const val = e.target.value.trim();
+        if (val && typeof fbq !== 'undefined') {
+            const isEmail = val.includes('@');
+            fbq('init', '338839607484397257', {
+               em: isEmail ? val : undefined,
+               ph: !isEmail ? val : undefined
+            });
+            fbq('track', 'AddPaymentInfo');
+            
+            // Abandoned Checkout tracking
+            const subTotal = typeof cart !== 'undefined' ? cart.reduce((sum, item) => sum + (item.price * item.quantity), 0) : 0;
+            localStorage.setItem('checkout_abandoned_candidate', JSON.stringify({
+                time: Date.now(),
+                contact: val,
+                cart: typeof cart !== 'undefined' ? cart : [],
+                total: subTotal
+            }));
+        }
+    }
+}, true);
+
+function checkAbandonedCheckouts() {
+    try {
+        const candidateStr = localStorage.getItem('checkout_abandoned_candidate');
+        if (candidateStr) {
+            const candidate = JSON.parse(candidateStr);
+            if (Date.now() - candidate.time > 30 * 60 * 1000) { // 30 mins
+                fireAbandonedCheckout(candidate);
+                localStorage.removeItem('checkout_abandoned_candidate');
+            }
+        }
+    } catch(e) {}
+}
+
+async function fireAbandonedCheckout(candidate) {
+    if (window.orderPlacedSuccessfully) return;
+    try {
+        const orderId = 'AB-' + Math.floor(Math.random() * 100000);
+        let phone = '';
+        let email = '';
+        if (candidate.contact.includes('@')) email = candidate.contact;
+        else phone = candidate.contact;
+
+        const newOrder = {
+            id: orderId,
+            date: new Date(candidate.time).toISOString(),
+            abandoned_at: new Date().toISOString(),
+            items: candidate.cart.map(item => ({ id: item.id, name: item.name, quantity: item.quantity, price: item.price })),
+            total: candidate.total,
+            status: 'Abandoned',
+            paymentMethod: 'Not Selected',
+            customer: {
+                name: 'Abandoned',
+                phone: phone,
+                email: email
+            }
+        };
+
+        await fetch('/api/orders', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(newOrder)
+        });
+
+        if (typeof fbq !== 'undefined') {
+            fbq('trackCustom', 'AbandonedCheckout', {
+                em: email || undefined,
+                ph: phone || undefined
+            });
+        }
+    } catch(e) { console.warn(e); }
+}
+
+checkAbandonedCheckouts();
+setInterval(checkAbandonedCheckouts, 60000); // Check every minute

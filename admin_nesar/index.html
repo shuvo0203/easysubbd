@@ -7,6 +7,19 @@
     <script src="https://unpkg.com/@tailwindcss/browser@4"></script>
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@latest/Sortable.min.js"></script>
+    <!-- Meta Pixel Code -->
+    <script>
+    !function(f,b,e,v,n,t,s)
+    {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+    n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+    if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+    n.queue=[];t=b.createElement(e);t.async=!0;
+    t.src=v;s=b.getElementsByTagName(e)[0];
+    s.parentNode.insertBefore(t,s)}(window, document,'script',
+    'https://connect.facebook.net/en_US/fbevents.js');
+    fbq('init', '338839607484397257');
+    </script>
+    <!-- End Meta Pixel Code -->
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
         body { font-family: 'Inter', sans-serif; }
@@ -74,6 +87,9 @@
     <span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
                 </h1>
                 <nav class="space-y-2 flex-grow">
+                    <button onclick="showSection('dashboard-main')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
+                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                    </button>
                     <button onclick="showSection('products')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
                         <i data-lucide="package" class="w-5 h-5"></i> Products
                     </button>
@@ -103,7 +119,17 @@
             <!-- Main -->
             <main class="flex-1 p-8 overflow-y-auto h-[calc(100vh-32px)]">
 
-            <div id="section-products" class="dashboard-section">
+            <div id="section-dashboard-main" class="dashboard-section hidden">
+                <h2 class="text-2xl font-bold mb-8">Dashboard Overview</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8" id="admin-dashboard-stats">
+                    <!-- Stats injected via JS -->
+                </div>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6" id="admin-dashboard-content">
+                    <!-- Top products injected via JS -->
+                </div>
+            </div>
+
+            <div id="section-products" class="dashboard-section hidden">
                 <div class="flex justify-between items-center mb-8">
                     <h2 class="text-2xl font-bold">Manage Products</h2>
                     <button onclick="openProductModal()" class="px-6 py-3 bg-blue-600 rounded-xl font-bold hover:bg-blue-500 transition-colors shadow-lg shadow-blue-600/20 flex items-center gap-2">
@@ -147,15 +173,94 @@
             </div>
 
             <div id="section-orders" class="dashboard-section hidden">
-                <h2 class="text-2xl font-bold mb-8">Orders</h2>
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Orders</h2>
+                    <div class="flex gap-2">
+                        <select id="admin-orders-filter" class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm font-bold" onchange="renderAdminOrders()">
+                            <option value="all">All Orders</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Confirmed">Confirmed</option>
+                            <option value="Delivered">Delivered</option>
+                            <option value="Abandoned">Abandoned</option>
+                            <option value="Cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                </div>
                 <div id="admin-order-list" class="space-y-4"></div>
             </div>
 
             <div id="section-users" class="dashboard-section hidden">
-                <h2 class="text-2xl font-bold mb-8">Users</h2>
-                <div id="admin-user-list" class="space-y-4"></div>
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">Customer Management</h2>
+                    <div class="flex gap-4">
+                        <input type="text" id="admin-users-search" placeholder="Search name, phone, email..." class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm max-w-xs w-full" oninput="renderAdminUsers()">
+                        <select id="admin-users-filter" class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm font-bold" onchange="renderAdminUsers()">
+                            <option value="all">All</option>
+                            <option value="new">New</option>
+                            <option value="returning">Returning</option>
+                            <option value="vip">VIP</option>
+                            <option value="suspicious">Suspicious</option>
+                        </select>
+                    </div>
+                </div>
+                <!-- Customer List -->
+                <div id="admin-user-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </div>
         </main>
+    </div>
+
+    <!-- User Profile Modal -->
+    <div id="user-profile-modal" class="fixed inset-0 z-[100] hidden flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+        <div class="relative w-full max-w-4xl bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-start mb-8">
+                <div>
+                    <h3 id="user-profile-name" class="text-3xl font-black mb-2">-</h3>
+                    <div id="user-profile-badges" class="flex gap-2"></div>
+                </div>
+                <button onclick="closeUserProfileModal()" class="p-2 hover:bg-zinc-800 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-700/50">
+                    <p class="text-xs text-zinc-500 font-bold uppercase tracking-wider mb-1">Contact</p>
+                    <p id="user-profile-email" class="text-sm font-medium"></p>
+                    <p id="user-profile-phone" class="text-sm font-medium mt-1"></p>
+                </div>
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-700/50">
+                    <p class="text-xs text-zinc-500 font-bold uppercase tracking-wider mb-1">Activity</p>
+                    <p class="text-sm font-medium"><span class="text-zinc-400">First:</span> <span id="user-profile-first"></span></p>
+                    <p class="text-sm font-medium mt-1"><span class="text-zinc-400">Last:</span> <span id="user-profile-last"></span></p>
+                </div>
+                <div class="bg-zinc-800/50 p-4 rounded-2xl border border-zinc-700/50">
+                    <p class="text-xs text-zinc-500 font-bold uppercase tracking-wider mb-1">Value</p>
+                    <p class="text-2xl font-black text-emerald-400 mt-1" id="user-profile-spent"></p>
+                    <p class="text-xs text-zinc-400 mt-1"><span id="user-profile-orders-count"></span> orders total</p>
+                </div>
+            </div>
+
+            <h4 class="text-lg font-bold mb-4 border-b border-zinc-800 pb-2">IP History</h4>
+            <div id="user-profile-ips" class="flex flex-wrap gap-2 mb-8"></div>
+
+            <h4 class="text-lg font-bold mb-4 border-b border-zinc-800 pb-2">Order History</h4>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left text-sm whitespace-nowrap">
+                    <thead class="text-xs text-zinc-500 uppercase bg-zinc-800">
+                        <tr>
+                            <th class="px-4 py-3 rounded-tl-lg">Order ID</th>
+                            <th class="px-4 py-3">Date</th>
+                            <th class="px-4 py-3">Items</th>
+                            <th class="px-4 py-3">Total</th>
+                            <th class="px-4 py-3">Status</th>
+                            <th class="px-4 py-3 rounded-tr-lg">Payment</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-profile-orders-table" class="divide-y divide-zinc-800">
+                    </tbody>
+                </table>
+            </div>
+        </div>
     </div>
 
     <!-- Product Modal -->

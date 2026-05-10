@@ -522,7 +522,7 @@ function updateAdminNavUI() {
 }
 
 function renderAdminSection() {
-    const sections = ['section-products', 'section-orders', 'section-slider', 'section-users'];
+    const sections = ['section-products', 'section-orders', 'section-slider', 'section-users', 'section-dashboard-main'];
     sections.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
@@ -535,6 +535,7 @@ function renderAdminSection() {
     if (currentAdminSection === 'orders') renderAdminOrders();
     if (currentAdminSection === 'slider') renderAdminSlider();
     if (currentAdminSection === 'users') renderAdminUsers();
+    if (currentAdminSection === 'dashboard-main') renderAdminDashboard();
     
     if (window.lucide) window.lucide.createIcons();
 }
@@ -993,30 +994,53 @@ window.deleteSliderItem = async function(index) {
 
 function renderAdminOrders() {
     const container = document.getElementById('admin-order-list');
+    const filterSelect = document.getElementById('admin-orders-filter');
     if (!container) return;
 
-    if (ORDERS.length === 0) {
-        container.innerHTML = '<p class="text-center text-zinc-500 py-10">No orders yet.</p>';
+    const filterVal = filterSelect ? filterSelect.value : 'all';
+    
+    let filteredOrders = ORDERS;
+    if (filterVal !== 'all') {
+        filteredOrders = ORDERS.filter(o => o.status === filterVal);
+    }
+
+    if (filteredOrders.length === 0) {
+        container.innerHTML = '<p class="text-center text-zinc-500 py-10">No orders found.</p>';
         return;
     }
 
-    container.innerHTML = ORDERS.map(order => `
+    container.innerHTML = filteredOrders.map(order => {
+        let statusBadgeClass = 'bg-zinc-800 text-zinc-300 border-zinc-700'; // Default / Abandoned
+        if (order.status === 'Pending') statusBadgeClass = 'bg-yellow-900/30 text-yellow-400 border-yellow-900/50';
+        else if (order.status === 'Confirmed') statusBadgeClass = 'bg-emerald-900/30 text-emerald-400 border-emerald-900/50';
+        else if (order.status === 'Delivered') statusBadgeClass = 'bg-blue-900/30 text-blue-400 border-blue-900/50';
+        else if (order.status === 'Cancelled') statusBadgeClass = 'bg-red-900/30 text-red-400 border-red-900/50';
+
+        return `
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-4">
             <div class="flex justify-between items-start mb-4">
                 <div>
                     <h4 class="font-bold text-lg">Order #${order.id.toString().slice(-6)}</h4>
                     <p class="text-xs text-zinc-500">${new Date(order.date).toLocaleString()}</p>
                 </div>
-                <span class="px-3 py-1 bg-emerald-900/30 text-emerald-400 text-xs font-bold uppercase tracking-widest rounded-full border border-emerald-900/50">
-                    Confirmed
-                </span>
+                <div class="flex gap-2">
+                    <select onchange="updateOrderStatus('${order.id}', this.value)" class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1 text-xs font-bold ${statusBadgeClass}">
+                        <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                        <option value="Confirmed" ${order.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                        <option value="Delivered" ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                        <option value="Cancelled" ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                        <option value="Abandoned" ${order.status === 'Abandoned' ? 'selected' : ''}>Abandoned</option>
+                    </select>
+                </div>
             </div>
             <div class="grid md:grid-cols-2 gap-6">
                 <div>
                     <p class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Customer Info</p>
                     <p class="font-bold">${order.customer.name}</p>
-                    <p class="text-sm text-zinc-400">${order.customer.email}</p>
-                    ${order.customer.whatsapp ? `<p class="text-sm text-zinc-400">WhatsApp: ${order.customer.whatsapp}</p>` : ''}
+                    <p class="text-sm text-zinc-400">${order.customer.email || ''}</p>
+                    ${order.customer.whatsapp ? `<p class="text-sm text-zinc-400">WhatsApp/Phone: ${order.customer.whatsapp}</p>` : ''}
+                    <p class="text-xs text-zinc-500 mt-2">IP: ${order.ip_address || 'N/A'}</p>
+                    <p class="text-xs text-zinc-500">Device: ${order.device_type ? order.device_type.substring(0,30) + '...' : 'N/A'}</p>
                 </div>
                 <div>
                     <p class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Items</p>
@@ -1031,22 +1055,276 @@ function renderAdminOrders() {
                 </div>
             </div>
         </div>
-    `).join('');
+    `}).join('');
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+    const orderIndex = ORDERS.findIndex(o => o.id === orderId);
+    if (orderIndex === -1) return;
+    
+    ORDERS[orderIndex].status = newStatus;
+    
+    // Additional logic hooks
+    if (newStatus === 'Confirmed' && !ORDERS[orderIndex].confirmed_at) {
+        ORDERS[orderIndex].confirmed_at = new Date().toISOString();
+        if (!ORDERS[orderIndex].pixel_purchase_fired && typeof fbq !== 'undefined') {
+            fbq('track', 'Purchase', { currency: 'BDT', value: ORDERS[orderIndex].total });
+            ORDERS[orderIndex].pixel_purchase_fired = true;
+        }
+        
+        // Show WhatsApp Message
+        const customerPhone = ORDERS[orderIndex].customer.whatsapp || ORDERS[orderIndex].customer.phone;
+        const msg = encodeURIComponent(`আপনার Order #${orderId} confirmed হয়েছে। Payment পাওয়া গেছে। শীঘ্রই আপনার subscription details পাঠানো হবে। - EasySub`);
+        if (customerPhone) window.open(`https://wa.me/${customerPhone}?text=${msg}`, '_blank');
+    }
+    
+    if (newStatus === 'Delivered' && !ORDERS[orderIndex].delivered_at) {
+        ORDERS[orderIndex].delivered_at = new Date().toISOString();
+        // Show WhatsApp Message
+        const customerPhone = ORDERS[orderIndex].customer.whatsapp || ORDERS[orderIndex].customer.phone;
+        const msg = encodeURIComponent(`আপনার Order #${orderId} deliver হয়েছে। আপনার subscription এখন active। যেকোনো সমস্যায় আমাদের জানান। - EasySub`);
+        if (customerPhone) window.open(`https://wa.me/${customerPhone}?text=${msg}`, '_blank');
+    }
+
+    try {
+        await fetch('/api/orders', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(ORDERS[orderIndex])
+        });
+        updateFuckingStatus('SYNC_DB', 'SYNCED', `Order ${orderId} updated to ${newStatus}`);
+    } catch(e) {
+        console.error('Order update failed', e);
+        updateFuckingStatus('SYNC_DB', 'ERROR', `Order update failed`);
+    }
+
+    renderAdminOrders();
 }
 
 function renderAdminUsers() {
     const container = document.getElementById('admin-user-list');
+    const searchInput = document.getElementById('admin-users-search');
+    const filterSelect = document.getElementById('admin-users-filter');
     if (!container) return;
+
     if (USERS.length === 0) {
-        container.innerHTML = '<p class="text-center text-zinc-500 py-10">No users yet.</p>';
+        container.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No users yet.</p>';
         return;
     }
-    container.innerHTML = `
+
+    const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+    const filterVal = filterSelect ? filterSelect.value : 'all';
+
+    const filteredUsers = USERS.filter(u => {
+        const matchesSearch = (u.name && u.name.toLowerCase().includes(searchTerm)) || 
+                              (u.email && u.email.toLowerCase().includes(searchTerm)) || 
+                              (u.phone && u.phone.includes(searchTerm));
+        const matchesFilter = filterVal === 'all' || u.customer_tag === filterVal;
+        return matchesSearch && matchesFilter;
+    });
+
+    if (filteredUsers.length === 0) {
+        container.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No users match filters.</p>';
+        return;
+    }
+
+    container.innerHTML = filteredUsers.map(u => {
+        let tagColor = 'bg-zinc-800 text-zinc-400';
+        if (u.customer_tag === 'new') tagColor = 'bg-blue-900/30 text-blue-400 border-blue-900/50';
+        if (u.customer_tag === 'returning') tagColor = 'bg-emerald-900/30 text-emerald-400 border-emerald-900/50';
+        if (u.customer_tag === 'vip') tagColor = 'bg-yellow-900/30 text-yellow-500 border-yellow-900/50';
+        if (u.customer_tag === 'suspicious') tagColor = 'bg-red-900/30 text-red-500 border-red-900/50';
+
+        return `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 cursor-pointer transition-colors" onclick="openUserProfile('${u.id || u.email || u.phone}')">
+            <div class="flex justify-between items-start mb-4">
+                <h4 class="font-bold text-lg">${u.name}</h4>
+                <span class="px-2 py-1 text-[10px] font-black uppercase tracking-widest rounded border ${tagColor}">${u.customer_tag || 'NEW'}</span>
+            </div>
+            <div class="space-y-1 mb-4">
+                <p class="text-sm text-zinc-400"><i data-lucide="mail" class="w-3 h-3 inline mr-1"></i> ${u.email || 'N/A'}</p>
+                <p class="text-sm text-zinc-400"><i data-lucide="phone" class="w-3 h-3 inline mr-1"></i> ${u.phone || 'N/A'}</p>
+            </div>
+            <div class="flex justify-between items-end border-t border-zinc-800 pt-4">
+                <div>
+                    <p class="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Total Spent</p>
+                    <p class="font-black text-emerald-400">Tk ${u.total_spent || 0}</p>
+                </div>
+                <div class="text-right">
+                    <p class="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Orders</p>
+                    <p class="font-bold text-zinc-300">#${u.order_count || 0}</p>
+                </div>
+            </div>
+        </div>
+    `}).join('');
+
+    if(window.lucide) window.lucide.createIcons();
+}
+
+function openUserProfile(idOrEmail) {
+    const user = USERS.find(u => u.id === idOrEmail || u.email === idOrEmail || u.phone === idOrEmail);
+    if (!user) return;
+    
+    document.getElementById('user-profile-name').textContent = user.name;
+    document.getElementById('user-profile-email').textContent = user.email || 'N/A';
+    document.getElementById('user-profile-phone').textContent = user.phone || 'N/A';
+    document.getElementById('user-profile-first').textContent = user.first_seen ? new Date(user.first_seen).toLocaleDateString() : 'Unknown';
+    document.getElementById('user-profile-last').textContent = user.last_seen ? new Date(user.last_seen).toLocaleDateString() : 'Unknown';
+    document.getElementById('user-profile-spent').textContent = `Tk ${user.total_spent || 0}`;
+    document.getElementById('user-profile-orders-count').textContent = user.order_count || 0;
+
+    let tagColor = 'bg-zinc-800 text-zinc-400';
+    if (user.customer_tag === 'new') tagColor = 'bg-blue-900/30 text-blue-500 border-blue-900/50';
+    if (user.customer_tag === 'returning') tagColor = 'bg-emerald-900/30 text-emerald-500 border-emerald-900/50';
+    if (user.customer_tag === 'vip') tagColor = 'bg-yellow-900/30 text-yellow-500 border-yellow-900/50';
+    if (user.customer_tag === 'suspicious') tagColor = 'bg-red-900/30 text-red-500 border-red-900/50';
+
+    document.getElementById('user-profile-badges').innerHTML = `
+        <span class="px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded border ${tagColor}">${user.customer_tag || 'NEW'}</span>
+    `;
+
+    const ipsContainer = document.getElementById('user-profile-ips');
+    const ips = user.ip_history || [];
+    if (ips.length === 0) {
+        ipsContainer.innerHTML = '<span class="text-sm text-zinc-500">No IP history.</span>';
+    } else {
+        const isSuspiciousIPs = ips.length >= 4;
+        ipsContainer.innerHTML = ips.map((ip, idx) => `
+            <span class="px-2 py-1 text-xs bg-zinc-800 text-zinc-400 rounded border border-zinc-700 ${isSuspiciousIPs ? 'border-red-900/50 text-red-400' : ''}">
+                ${ip}
+            </span>
+        `).join('');
+    }
+
+    const ordersTable = document.getElementById('user-profile-orders-table');
+    const userOrders = ORDERS.filter(o => o.customer.email === user.email || o.customer.phone === user.phone);
+    if (userOrders.length === 0) {
+        ordersTable.innerHTML = '<tr><td colspan="6" class="py-4 px-4 text-center text-zinc-500">No orders found.</td></tr>';
+    } else {
+        ordersTable.innerHTML = userOrders.map(o => `
+            <tr>
+                <td class="py-3 px-4 text-zinc-300">#${o.id.toString().slice(-6)}</td>
+                <td class="py-3 px-4 text-zinc-400">${new Date(o.date).toLocaleDateString()}</td>
+                <td class="py-3 px-4 text-zinc-400">${o.items.length} items</td>
+                <td class="py-3 px-4 font-bold text-white">Tk ${o.total}</td>
+                <td class="py-3 px-4 text-zinc-400">${o.status}</td>
+                <td class="py-3 px-4 text-zinc-400">${o.paymentMethod || 'N/A'}</td>
+            </tr>
+        `).join('');
+    }
+
+    const modal = document.getElementById('user-profile-modal');
+    modal.classList.remove('hidden');
+}
+
+function closeUserProfileModal() {
+    document.getElementById('user-profile-modal').classList.add('hidden');
+}
+
+function renderAdminDashboard() {
+    const statsContainer = document.getElementById('admin-dashboard-stats');
+    const contentContainer = document.getElementById('admin-dashboard-content');
+    if (!statsContainer || !contentContainer) return;
+
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
+    
+    let todayRevenue = 0;
+    let monthRevenue = 0;
+    let todayOrders = 0;
+    let pendingCount = 0;
+    let abandonedCount = 0;
+
+    const productSales = {};
+
+    ORDERS.forEach(order => {
+        const d = new Date(order.date);
+        const isToday = d >= today;
+        const isThisMonth = d >= thisMonth;
+
+        if (order.status === 'Confirmed' || order.status === 'Delivered') {
+            if (isToday) todayRevenue += order.total;
+            if (isThisMonth) monthRevenue += order.total;
+            
+            if (isThisMonth) {
+                const items = typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []);
+                items.forEach(item => {
+                    if (!productSales[item.name]) productSales[item.name] = 0;
+                    productSales[item.name] += item.quantity;
+                });
+            }
+        }
+
+        if (isToday) todayOrders++;
+        if (order.status === 'Pending') pendingCount++;
+        if (order.status === 'Abandoned') abandonedCount++;
+    });
+
+    const topProducts = Object.entries(productSales)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+    let newCustomersThisWeek = 0;
+    const weekAgo = new Date(today.getTime() - 7 * 24 * 60 * 60 * 1000);
+    let returningUsers = 0;
+
+    USERS.forEach(user => {
+        const firstSeen = new Date(user.first_seen || user.created_at || "2000-01-01");
+        if (firstSeen >= weekAgo) newCustomersThisWeek++;
+        if ((user.order_count || 1) >= 2) returningUsers++;
+    });
+
+    const newUsers = USERS.length - returningUsers;
+
+    statsContainer.innerHTML = `
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <table class="w-full text-left text-sm">
-                <thead><tr class="text-zinc-500 uppercase tracking-widest text-[10px] border-b border-zinc-800"><th class="pb-4">Name</th><th class="pb-4">Email</th><th class="pb-4">Phone</th></tr></thead>
-                <tbody>${USERS.map(c => `<tr class="border-b border-zinc-800 last:border-0"><td class="py-4 font-bold">${c.name}</td><td class="py-4 text-zinc-400">${c.email}</td><td class="py-4 text-zinc-400">${c.phone || 'N/A'}</td></tr>`).join('')}</tbody>
-            </table>
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Today's Revenue</p>
+            <h3 class="text-3xl font-black text-emerald-400">Tk ${todayRevenue}</h3>
+            <p class="text-xs text-zinc-500 mt-2">${todayOrders} orders today</p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">This Month</p>
+            <h3 class="text-3xl font-black text-blue-400">Tk ${monthRevenue}</h3>
+        </div>
+        <div class="bg-zinc-900 border ${pendingCount > 0 ? 'border-yellow-500/50' : 'border-zinc-800'} rounded-2xl p-6 relative">
+            <p class="text-xs ${pendingCount > 0 ? 'text-yellow-500' : 'text-zinc-500'} font-bold uppercase tracking-widest mb-2">Pending Orders</p>
+            <h3 class="text-3xl font-black ${pendingCount > 0 ? 'text-yellow-400' : 'text-white'}">${pendingCount}</h3>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Abandoned / New (7d)</p>
+            <h3 class="text-3xl font-black text-zinc-300">${abandonedCount} <span class="text-lg font-medium text-zinc-500">/ ${newCustomersThisWeek}</span></h3>
         </div>
     `;
+
+    contentContainer.innerHTML = `
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-4">Top 5 Products (This Month)</p>
+            <div class="space-y-4">
+                ${topProducts.length > 0 ? topProducts.map((p, i) => `
+                    <div class="flex justify-between items-center bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+                        <span class="font-bold flex items-center gap-2"><span class="text-zinc-500 text-xs">#${i+1}</span> ${p[0]}</span>
+                        <span class="text-sm font-bold bg-blue-900/30 text-blue-400 px-2 py-1 rounded border border-blue-900/50">${p[1]} sold</span>
+                    </div>
+                `).join('') : '<p class="text-zinc-500 text-sm">No sales this month.</p>'}
+            </div>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-4">Customer Retention</p>
+            <div class="flex items-center justify-between mb-4">
+                <span class="text-sm text-zinc-400">Total Users</span>
+                <span class="font-bold text-2xl">${USERS.length}</span>
+            </div>
+            <div class="w-full bg-zinc-800 h-6 rounded-lg overflow-hidden flex border border-zinc-700">
+                <div class="bg-emerald-500 h-full transition-all" style="width: ${USERS.length ? (returningUsers/USERS.length)*100 : 0}%"></div>
+                <div class="bg-blue-500 h-full transition-all" style="width: ${USERS.length ? (newUsers/USERS.length)*100 : 0}%"></div>
+            </div>
+            <div class="flex justify-between mt-4 text-xs font-bold uppercase tracking-wider">
+                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-emerald-500 rounded-sm"></div><span class="text-emerald-500">${returningUsers} Returning</span></div>
+                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-blue-500 rounded-sm"></div><span class="text-blue-500">${newUsers} New</span></div>
+            </div>
+        </div>
+    `;
+    if(window.lucide) window.lucide.createIcons();
 }
+

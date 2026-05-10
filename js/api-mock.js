@@ -115,9 +115,28 @@ window.fetch = async function(url, options) {
                 } else if (method === 'POST') {
                     try {
                         const user = JSON.parse(bodyStr);
-                        await originalFetch(`${SUPABASE_URL}/rest/v1/users`, { method: 'POST', headers: { ...HEADERS, 'Prefer': 'return=minimal' }, body: JSON.stringify({ name: user.name, email: user.email || null, password: user.password, phone: user.phone || null }) });
+                        await originalFetch(`${SUPABASE_URL}/rest/v1/users`, { method: 'POST', headers: { ...HEADERS, 'Prefer': 'return=minimal' }, body: JSON.stringify({ 
+                            name: user.name, email: user.email || null, password: user.password, phone: user.phone || null,
+                            ip_history: user.ip_history || [], total_spent: user.total_spent || 0, order_count: user.order_count || 1,
+                            customer_tag: user.customer_tag || 'new', first_seen: user.first_seen || new Date().toISOString(),
+                            last_seen: user.last_seen || new Date().toISOString()
+                        }) });
                         return jsonResponse({ success: true });
                     } catch (e) {
+                        return jsonResponse({ error: e.message }, 500);
+                    }
+                } else if (method === 'PATCH') {
+                    try {
+                        const user = JSON.parse(bodyStr);
+                        const { email, phone, id, ...updateFields } = user;
+                        let endpoint = `${SUPABASE_URL}/rest/v1/users?`;
+                        if (id) endpoint += `id=eq.${encodeURIComponent(id)}`;
+                        else if (email) endpoint += `email=eq.${encodeURIComponent(email)}`;
+                        else if (phone) endpoint += `phone=eq.${encodeURIComponent(phone)}`;
+                        
+                        await originalFetch(endpoint, { method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields) });
+                        return jsonResponse({ success: true });
+                    } catch(e) {
                         return jsonResponse({ error: e.message }, 500);
                     }
                 }
@@ -135,7 +154,9 @@ window.fetch = async function(url, options) {
                             id: o.order_id, date: o.date,
                             items: typeof o.items === 'string' ? JSON.parse(o.items) : (o.items || []),
                             total: o.total, tip: o.tip || 0, discount: o.discount || 0, status: o.status, paymentMethod: o.paymentMethod,
-                            customer: { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, whatsapp: o.customer_whatsapp || o.customer_phone, last4: o.customer_last4 || '' }
+                            customer: { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, whatsapp: o.customer_whatsapp || o.customer_phone, last4: o.customer_last4 || '' },
+                            ip_address: o.ip_address, device_type: o.device_type,
+                            confirmed_at: o.confirmed_at, delivered_at: o.delivered_at, abandoned_at: o.abandoned_at, pixel_purchase_fired: o.pixel_purchase_fired
                         }));
                         return jsonResponse(formatted);
                     } catch (e) {
@@ -148,12 +169,22 @@ window.fetch = async function(url, options) {
                         const existingRes = await originalFetch(`${SUPABASE_URL}/rest/v1/orders?select=*&order_id=eq.${id}`, { headers: HEADERS });
                         const existing = await existingRes.json();
                         if (existing && existing.length > 0) {
-                            await originalFetch(`${SUPABASE_URL}/rest/v1/orders?order_id=eq.${id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status }) });
+                            const updateFields = { status };
+                            if ('ip_address' in order) updateFields.ip_address = order.ip_address;
+                            if ('device_type' in order) updateFields.device_type = order.device_type;
+                            if ('confirmed_at' in order) updateFields.confirmed_at = order.confirmed_at;
+                            if ('delivered_at' in order) updateFields.delivered_at = order.delivered_at;
+                            if ('abandoned_at' in order) updateFields.abandoned_at = order.abandoned_at;
+                            if ('pixel_purchase_fired' in order) updateFields.pixel_purchase_fired = order.pixel_purchase_fired;
+                            
+                            await originalFetch(`${SUPABASE_URL}/rest/v1/orders?order_id=eq.${id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields) });
                         } else {
                             await originalFetch(`${SUPABASE_URL}/rest/v1/orders`, { method: 'POST', headers: { ...HEADERS, 'Prefer': 'return=minimal' }, body: JSON.stringify({
                                 order_id: id, date: date, items: JSON.stringify(items), total: total, tip: order.tip || 0, discount: order.discount || 0,
                                 status: status, paymentMethod: paymentMethod, customer_name: customer.name, customer_email: customer.email,
-                                customer_phone: customer.phone, customer_whatsapp: customer.whatsapp || customer.phone, customer_last4: customer.last4 || ''
+                                customer_phone: customer.phone, customer_whatsapp: customer.whatsapp || customer.phone, customer_last4: customer.last4 || '',
+                                ip_address: order.ip_address, device_type: order.device_type, 
+                                confirmed_at: order.confirmed_at, delivered_at: order.delivered_at, abandoned_at: order.abandoned_at, pixel_purchase_fired: order.pixel_purchase_fired || false
                             }) });
                         }
                         return jsonResponse({ success: true });

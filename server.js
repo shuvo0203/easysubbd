@@ -194,12 +194,36 @@ app.post('/api/users', async (req, res) => {
       name: user.name,
       email: user.email || null,
       password: user.password,
-      phone: user.phone || null
+      phone: user.phone || null,
+      ip_history: user.ip_history || [],
+      total_spent: user.total_spent || 0,
+      order_count: user.order_count || 1,
+      customer_tag: user.customer_tag || 'new',
+      first_seen: user.first_seen || new Date().toISOString(),
+      last_seen: user.last_seen || new Date().toISOString()
     });
     if (error) throw error;
     res.json({ success: true });
   } catch (error) {
     console.error('Save user error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.patch('/api/users', async (req, res) => {
+  const user = req.body;
+  const { email, phone, id, ...updateFields } = user;
+  try {
+    let query = supabase.from('users').update(updateFields);
+    if (id) query = query.eq('id', id);
+    else if (email) query = query.eq('email', email);
+    else if (phone) query = query.eq('phone', phone);
+    
+    const { error } = await query;
+    if (error) throw error;
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Patch user error:', error);
     res.status(500).json({ error: error.message });
   }
 });
@@ -217,9 +241,17 @@ app.post('/api/orders', async (req, res) => {
     if (fetchError) throw fetchError;
 
     if (existing && existing.length > 0) {
+      const updateFields = { status };
+      if ('ip_address' in order) updateFields.ip_address = order.ip_address;
+      if ('device_type' in order) updateFields.device_type = order.device_type;
+      if ('confirmed_at' in order) updateFields.confirmed_at = order.confirmed_at;
+      if ('delivered_at' in order) updateFields.delivered_at = order.delivered_at;
+      if ('abandoned_at' in order) updateFields.abandoned_at = order.abandoned_at;
+      if ('pixel_purchase_fired' in order) updateFields.pixel_purchase_fired = order.pixel_purchase_fired;
+
       const { error: updateError } = await supabase
         .from('orders')
-        .update({ status: status })
+        .update(updateFields)
         .eq('order_id', id);
       if (updateError) throw updateError;
     } else {
@@ -238,7 +270,13 @@ app.post('/api/orders', async (req, res) => {
           customer_email: customer.email,
           customer_phone: customer.phone,
           customer_whatsapp: customer.whatsapp || customer.phone,
-          customer_last4: customer.last4 || ''
+          customer_last4: customer.last4 || '',
+          ip_address: order.ip_address,
+          device_type: order.device_type,
+          confirmed_at: order.confirmed_at,
+          delivered_at: order.delivered_at,
+          abandoned_at: order.abandoned_at,
+          pixel_purchase_fired: order.pixel_purchase_fired || false
         });
       if (insertError) throw insertError;
     }
@@ -277,7 +315,13 @@ app.get('/api/orders', async (req, res) => {
         phone: order.customer_phone,
         whatsapp: order.customer_whatsapp || order.customer_phone,
         last4: order.customer_last4 || ''
-      }
+      },
+      ip_address: order.ip_address,
+      device_type: order.device_type,
+      confirmed_at: order.confirmed_at,
+      delivered_at: order.delivered_at,
+      abandoned_at: order.abandoned_at,
+      pixel_purchase_fired: order.pixel_purchase_fired
     }));
     
     res.json(formattedOrders);
