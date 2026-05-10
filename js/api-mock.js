@@ -2,28 +2,31 @@
 const originalFetch = window.fetch;
 
 // Mini Supabase SDK Wrapper to satisfy frontend code expecting supabase.from()
-window.supabase = {
-    from: (table) => ({
-        update: (data) => ({
-            eq: async (column, value) => {
-                try {
-                    const res = await originalFetch(`/api/${table}?${column}=${encodeURIComponent(value)}`, {
-                        method: 'PATCH',
-                        headers: {
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify(data)
-                    });
-                    if (!res.ok) throw new Error(await res.text());
-                    const responseData = await res.json().catch(() => null);
-                    return { data: responseData, error: null };
-                } catch (error) {
-                    return { data: null, error };
+if (!window.supabase || !window.supabase.createClient) {
+    window.supabase = {
+        ...window.supabase,
+        from: (table) => ({
+            update: (data) => ({
+                eq: async (column, value) => {
+                    try {
+                        const res = await originalFetch(`/api/${table}?${column}=${encodeURIComponent(value)}`, {
+                            method: 'PATCH',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(data)
+                        });
+                        if (!res.ok) throw new Error(await res.text());
+                        const responseData = await res.json().catch(() => null);
+                        return { data: responseData, error: null };
+                    } catch (error) {
+                        return { data: null, error };
+                    }
                 }
-            }
+            })
         })
-    })
-};
+    };
+}
 
 // Bypass mock in dev environment to use the real server.js proxy/API
 const isDev = window.location.hostname === 'localhost' || 

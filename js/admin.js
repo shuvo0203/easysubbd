@@ -4,10 +4,9 @@ const SUPABASE_URL = 'https://afbheddhzalracgsekli.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_zbwrFdZFbViG-hPb0_ZOBg_NzUe-hUH'; 
 
 // Initialize the real Supabase SDK client for Admin panel
-const supabaseClient = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 // Overwrite the global supabase object from api-mock.js for admin operations
-window.supabase = supabaseClient;
-const supabase = supabaseClient; 
+window.supabase = sb;
 
 // Fucking Status API
 const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
@@ -270,10 +269,10 @@ async function initAdminData() {
 }
 
 async function checkAdminAuth() {
-    const { data: { session } } = await supabase.auth.getSession();
+    const { data: { session } } = await sb.auth.getSession();
     
     // Listen for auth changes
-    supabase.auth.onAuthStateChange((event, session) => {
+    sb.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_IN' || event === 'SIGNED_OUT') {
             checkAdminAuth();
         }
@@ -316,7 +315,7 @@ function setupAdminEventListeners() {
             submitBtn.disabled = true;
 
             try {
-                const { data, error } = await supabase.auth.signInWithPassword({
+                const { data, error } = await sb.auth.signInWithPassword({
                     email: email.trim(),
                     password: password
                 });
@@ -338,7 +337,7 @@ function setupAdminEventListeners() {
 
     window.logoutAdmin = async function() {
         if (confirm('Logout from Admin Panel?')) {
-            await supabase.auth.signOut();
+            await sb.auth.signOut();
             await checkAdminAuth();
         }
     };
@@ -564,7 +563,7 @@ function updateAdminNavUI() {
 }
 
 function renderAdminSection() {
-    const sections = ['section-products', 'section-slider', 'section-customers', 'section-dashboard-main'];
+    const sections = ['section-products', 'section-slider', 'section-customers', 'section-dashboard-main', 'section-orders'];
     sections.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
@@ -577,6 +576,7 @@ function renderAdminSection() {
     if (currentAdminSection === 'slider') renderAdminSlider();
     if (currentAdminSection === 'customers') renderAdminCustomers();
     if (currentAdminSection === 'dashboard-main') renderAdminDashboard();
+    if (currentAdminSection === 'orders') renderAdminOrders();
     
     if (window.lucide) window.lucide.createIcons();
 }
@@ -897,7 +897,7 @@ async function saveAllProductsToServer() {
             variants: JSON.stringify({ isContainer: true, variants: p.variants || [], category: p.category, section: p.section || 'all_products', order_index: p.order_index || 0, imageSize: p.imageSize || '' })
         }));
 
-        const { error: prodError } = await supabase.from('products').upsert(productData);
+        const { error: prodError } = await sb.from('products').upsert(productData);
         if (prodError) throw prodError;
 
         // Cleanup: Ideally we should delete products not in our local list if they were deleted
@@ -912,11 +912,11 @@ async function saveAllProductsToServer() {
         
         // Delete existing slider images and re-insert
         // Note: DELETE policy must allow this
-        const { error: delSliderError } = await supabase.from('slider_images').delete().neq('id', -1);
+        const { error: delSliderError } = await sb.from('slider_images').delete().neq('id', -1);
         if (delSliderError) throw delSliderError;
 
         if (sliderData.length > 0) {
-            const { error: sliderError } = await supabase.from('slider_images').insert(sliderData);
+            const { error: sliderError } = await sb.from('slider_images').insert(sliderData);
             if (sliderError) throw sliderError;
         }
         
@@ -1049,6 +1049,24 @@ window.deleteSliderItem = async function(index) {
     }
 }
 
+function showToast(message, isError = false) {
+    const toast = document.createElement('div');
+    toast.className = `fixed bottom-24 right-4 z-[9999] px-6 py-4 rounded-2xl shadow-xl font-bold flex items-center gap-3 animate-slide-up transform transition-all ${
+        isError ? 'bg-red-500 text-white' : 'bg-emerald-500 text-white'
+    }`;
+    toast.innerHTML = `
+        <i data-lucide="${isError ? 'alert-circle' : 'check-circle'}" class="w-6 h-6"></i>
+        <span>${message}</span>
+    `;
+    document.body.appendChild(toast);
+    if (window.lucide) lucide.createIcons();
+
+    setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-4');
+        setTimeout(() => toast.remove(), 500);
+    }, 3000);
+}
+
 function renderAdminOrders() {
     const container = document.getElementById('admin-order-list');
     const filterSelect = document.getElementById('admin-orders-filter');
@@ -1062,122 +1080,190 @@ function renderAdminOrders() {
     }
 
     if (filteredOrders.length === 0) {
-        container.innerHTML = '<p class="text-center text-zinc-500 py-10">No orders found.</p>';
+        container.innerHTML = '<p class="text-center text-zinc-500 py-10 font-bold">No orders found.</p>';
         return;
     }
 
     container.innerHTML = filteredOrders.map(order => {
-        let statusBadgeClass = 'bg-zinc-800 text-zinc-300 border-zinc-700'; // Default / Abandoned
-        if (order.status === 'Pending') statusBadgeClass = 'bg-yellow-900/30 text-yellow-400 border-yellow-900/50';
-        else if (order.status === 'Confirmed') statusBadgeClass = 'bg-emerald-900/30 text-emerald-400 border-emerald-900/50';
-        else if (order.status === 'Delivered') statusBadgeClass = 'bg-blue-900/30 text-blue-400 border-blue-900/50';
-        else if (order.status === 'Cancelled') statusBadgeClass = 'bg-red-900/30 text-red-400 border-red-900/50';
+        const phone = order.customer.whatsapp || order.customer.phone || 'N/A';
+        const orderIdShort = order.id.toString().slice(-6);
+
+        // Status Buttons (PENDING, CONFIRMED, ABANDONED only)
+        const statuses = ['Pending', 'Confirmed', 'Abandoned'];
+        const statusButtons = statuses.map(s => {
+            const isActive = order.status === s;
+            let btnClass = '';
+            
+            if (isActive) {
+                if (s === 'Pending') btnClass = 'bg-yellow-500 text-black border-yellow-500';
+                else if (s === 'Confirmed') btnClass = 'bg-emerald-500 text-black border-emerald-500';
+                else if (s === 'Abandoned') btnClass = 'bg-zinc-700 text-white border-zinc-700';
+            } else {
+                btnClass = 'bg-transparent text-zinc-600 border-zinc-800 hover:border-zinc-700 hover:text-zinc-400';
+            }
+
+            return `
+                <button onclick="updateOrderStatus('${order.id}', '${s}')" class="w-full h-12 rounded-xl font-bold border flex items-center justify-center gap-2 transition-all active:scale-95 ${btnClass}">
+                    <span>${s.toUpperCase()}</span>
+                </button>
+            `;
+        }).join('');
 
         return `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 mb-4">
-            <div class="flex justify-between items-start mb-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 mb-5 shadow-sm overflow-hidden relative">
+            <div class="flex justify-between items-start mb-6">
                 <div>
-                    <h4 class="font-bold text-lg">Order #${order.id.toString().slice(-6)}</h4>
-                    <p class="text-xs text-zinc-500">${new Date(order.date).toLocaleString()}</p>
+                    <h3 class="font-black text-2xl text-white mb-1">${order.customer.name}</h3>
+                    <div class="flex items-center gap-2">
+                        <h4 class="font-bold text-lg text-zinc-400">#${orderIdShort}</h4>
+                        <span class="text-[10px] bg-zinc-800 text-zinc-600 px-2 py-0.5 rounded font-bold uppercase tracking-widest border border-zinc-700/50">${order.id}</span>
+                    </div>
                 </div>
-                <div class="flex gap-2">
-                    <select onchange="updateOrderStatus('${order.id}', this.value)" class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1 text-xs font-bold ${statusBadgeClass}">
-                        <option value="Pending" ${order.status === 'Pending' ? 'selected' : ''}>Pending</option>
-                        <option value="Confirmed" ${order.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
-                        <option value="Delivered" ${order.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
-                        <option value="Cancelled" ${order.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
-                        <option value="Abandoned" ${order.status === 'Abandoned' ? 'selected' : ''}>Abandoned</option>
-                    </select>
+                <div class="text-right">
+                    <p class="text-[11px] text-zinc-500 font-medium">${new Date(order.date).toLocaleString('en-US', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
                 </div>
             </div>
-            <div class="grid md:grid-cols-2 gap-6">
-                <div>
-                    <p class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Customer Info</p>
-                    <p class="font-bold">${order.customer.name}</p>
-                    <p class="text-sm text-zinc-400">${order.customer.email || ''}</p>
-                    ${order.customer.whatsapp ? `<p class="text-sm text-zinc-400">WhatsApp/Phone: ${order.customer.whatsapp}</p>` : ''}
-                    <p class="text-xs text-zinc-500 mt-2">IP: ${order.ip_address || 'N/A'}</p>
-                    <p class="text-xs text-zinc-500">Device: ${order.device_type ? order.device_type.substring(0,30) + '...' : 'N/A'}</p>
+
+            <div class="space-y-6">
+                <!-- Contact Info -->
+                <div class="bg-zinc-950/50 rounded-2xl p-4 border border-zinc-800/50">
+                    <div class="flex items-center gap-2 mb-3 text-[10px] text-zinc-500 font-black uppercase tracking-widest">
+                        <i data-lucide="user" class="w-3 h-3"></i>
+                        Contact Information (Click to copy)
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div onclick="copyToClipboard('${order.customer.email}', 'Email copied!')" class="cursor-pointer group">
+                            <p class="text-zinc-600 text-[10px] font-bold uppercase mb-1">Email</p>
+                            <p class="text-zinc-300 font-medium group-hover:text-primary transition-colors truncate">${order.customer.email || 'No email'}</p>
+                        </div>
+                        <div onclick="copyToClipboard('${phone}', 'Phone copied!')" class="cursor-pointer group md:text-right">
+                            <p class="text-zinc-600 text-[10px] font-bold uppercase mb-1">Phone/WhatsApp</p>
+                            <p class="text-zinc-300 font-medium group-hover:text-primary transition-colors">${phone}</p>
+                        </div>
+                    </div>
                 </div>
-                <div>
-                    <p class="text-xs text-zinc-500 uppercase tracking-widest mb-2">Items</p>
-                    <div class="space-y-1">
+
+                <!-- Items -->
+                <div class="bg-zinc-950/50 rounded-2xl p-4 border border-zinc-800/50">
+                    <div class="flex items-center gap-2 mb-3 text-[10px] text-zinc-500 font-black uppercase tracking-widest">
+                        <i data-lucide="shopping-bag" class="w-3 h-3"></i>
+                        Items
+                    </div>
+                    <div class="space-y-3">
                         ${order.items.map(item => `
-                            <div class="flex justify-between text-sm">
-                                <span>${item.name} x${item.quantity}</span>
-                                <span class="font-bold">Tk ${item.price * item.quantity}</span>
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-3">
+                                    <div class="w-1.5 h-1.5 rounded-full bg-primary flex-shrink-0"></div>
+                                    <span class="text-zinc-300 font-medium">${item.name}</span>
+                                    <span class="text-[10px] bg-zinc-800 text-zinc-500 px-1.5 py-0.5 rounded font-black">X${item.quantity}</span>
+                                </div>
+                                <span class="font-black text-white">Tk ${item.price * item.quantity}</span>
                             </div>
                         `).join('')}
+                        <div class="pt-3 mt-1 border-t border-zinc-800/50 flex justify-between items-center">
+                            <span class="text-xs font-black text-zinc-500 uppercase tracking-widest">Total</span>
+                            <span class="text-xl font-black text-emerald-400">Tk ${order.total}</span>
+                        </div>
                     </div>
+                </div>
+            </div>
+
+            <!-- Status Buttons -->
+            <div class="mt-6 pt-6 border-t border-zinc-800">
+                <p class="text-[10px] text-zinc-600 font-black uppercase tracking-widest mb-3">Order Status</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    ${statusButtons}
                 </div>
             </div>
         </div>
     `}).join('');
+    
+    if (window.lucide) window.lucide.createIcons();
+}
+
+window.copyToClipboard = function(text, message) {
+    if (!text || text === 'N/A') return;
+    navigator.clipboard.writeText(text).then(() => {
+        showToast(message || 'Copied to clipboard!');
+    });
+}
+
+window.confirmCancelOrder = function(orderId) {
+    const orderIdShort = orderId.toString().slice(-6);
+    if (confirm(`Are you sure you want to cancel Order #${orderIdShort}?`)) {
+        updateOrderStatus(orderId, 'Cancelled');
+    }
 }
 
 async function updateOrderStatus(orderId, newStatus) {
-    const orderIndex = ORDERS.findIndex(o => o.id == orderId); // using loose equality just in case id is string/int mixed
+    const orderIndex = ORDERS.findIndex(o => o.id == orderId); 
     if (orderIndex === -1) return;
     
     const currentOrder = ORDERS[orderIndex];
-    let updatePayload = { status: newStatus };
+    if (currentOrder.status === newStatus) return;
+
+    const updatePayload = { 
+        status: newStatus,
+        updated_at: new Date().toISOString()
+    };
     
-    if (newStatus === 'Delivered' && !currentOrder.delivered_at) {
-        updatePayload.delivered_at = new Date().toISOString();
-        if (!currentOrder.pixel_purchase_fired) {
-            updatePayload.pixel_purchase_fired = true;
-        }
-    }
-    if (newStatus === 'Abandoned' && !currentOrder.abandoned_at) {
-        updatePayload.abandoned_at = new Date().toISOString();
-    }
+    const orderIdShort = orderId.toString().slice(-6);
+    updateFuckingStatus('SYNC_DB', 'SYNCING', `Order #${orderIdShort} → ${newStatus.toUpperCase()}`);
 
     try {
-        updateFuckingStatus('SYNC_DB', 'SYNCING', `Updating order ${orderId}...`);
-        
-        const { data, error } = await window.supabase.from('orders').update(updatePayload).eq('id', orderId);
+        const { data, error } = await sb.from('orders').update(updatePayload).eq('id', orderId);
         if (error) throw error;
         
+        // Update local state
         ORDERS[orderIndex].status = newStatus;
-        if (updatePayload.delivered_at) ORDERS[orderIndex].delivered_at = updatePayload.delivered_at;
-        if (updatePayload.abandoned_at) ORDERS[orderIndex].abandoned_at = updatePayload.abandoned_at;
-        if (updatePayload.pixel_purchase_fired) ORDERS[orderIndex].pixel_purchase_fired = updatePayload.pixel_purchase_fired;
         
-        if (newStatus === 'Delivered' && updatePayload.delivered_at) {
-            if (updatePayload.pixel_purchase_fired && typeof fbq !== 'undefined') {
-                fbq('track', 'Purchase', { currency: 'BDT', value: currentOrder.total, order_id: orderId });
-            }
+        // Success notification in status bar
+        updateFuckingStatus('IDLE', 'SYNCED', `DB: SYNCED - #${orderIdShort} is ${newStatus.toUpperCase()}`);
+        showToast(`Order status updated to ${newStatus} ✓`);
+
+        // Handle WhatsApp Notification if CONFIRMED
+        if (newStatus === 'Confirmed') {
             const customerPhone = currentOrder.customer.whatsapp || currentOrder.customer.phone;
-            const msg = encodeURIComponent(`আপনার Order #${orderId} deliver হয়েছে। আপনার subscription এখন active। যেকোনো সমস্যায় আমাদের জানান। - EasySub`);
-            if (customerPhone) window.open(`https://wa.me/${customerPhone}?text=${msg}`, '_blank');
+            const customerName = currentOrder.customer.name;
+
+            if (customerPhone) {
+                const cleanPhone = customerPhone.replace(/[^0-9]/g, '');
+                
+                // Bengali confirmation message
+                const msg = `আসসালামু আলাইকুম ${customerName} ভাই/আপু! \nআপনার অর্ডারটি confirmed হয়েছে। \nখুব শীঘ্রই আপনি আপনার সাবস্ক্রিপশনের বিস্তারিত তথ্য পেয়ে যাবেন। \nধন্যবাদ EasySub-এ অর্ডার করার জন্য! 🎉\n- EasySub Team`;
+                const encodedMsg = encodeURIComponent(msg);
+                
+                window.open(`https://wa.me/${cleanPhone}?text=${encodedMsg}`, '_blank');
+                updateFuckingStatus('IDLE', 'SUCCESS', `WhatsApp opened for ${customerName}`);
+            } else {
+                showToast("Status updated. No phone number found.", true);
+            }
         }
 
-        updateFuckingStatus('SYNC_DB', 'SYNCED', `Order ${orderId} updated to ${newStatus}`);
-        
-        if (document.getElementById('user-profile-modal') && !document.getElementById('user-profile-modal').classList.contains('hidden')) {
-            const cus = USERS.find(u => u.email === currentOrder.customer.email || u.phone === currentOrder.customer.phone);
-            if (cus) openUserProfile(cus.id || cus.email || cus.phone);
+        // Refresh UI
+        renderAdminDashboard();
+        if (currentAdminSection === 'orders') {
+            renderAdminOrders();
         } else if (currentAdminSection === 'customers') {
             renderAdminCustomers();
+            if (document.getElementById('user-profile-modal') && !document.getElementById('user-profile-modal').classList.contains('hidden')) {
+                openUserProfile(currentOrder.customer.email || currentOrder.customer.phone);
+            }
         }
-        renderAdminDashboard();
 
     } catch(e) {
         console.error('Order update failed', e);
-        updateFuckingStatus('SYNC_DB', 'ERROR', `Order update failed`);
-        alert(`Failed to update order status: ${e.message}`);
+        updateFuckingStatus('SYNC_DB', 'ERROR', `DB: ERROR — retry (#${orderIdShort})`);
+        showToast(`Failed to update order status: ${e.message}`, true);
         
-        if (document.getElementById('user-profile-modal') && !document.getElementById('user-profile-modal').classList.contains('hidden')) {
-            const cus = USERS.find(u => u.email === currentOrder.customer.email || u.phone === currentOrder.customer.phone);
-            if (cus) openUserProfile(cus.id || cus.email || cus.phone);
-        }
+        // Re-render to revert visual state
+        if (currentAdminSection === 'orders') renderAdminOrders();
     }
 }
 
 function renderAdminCustomers() {
     const list = document.getElementById('admin-customers-list');
     const searchInput = document.getElementById('admin-customers-search');
-    const filterSelect = document.getElementById('admin-customers-filter');
     if (!list) return;
 
     // Group orders by email or phone to get unique customers
@@ -1189,74 +1275,51 @@ function renderAdminCustomers() {
         if (!key) return;
 
         if (!customerMap.has(key)) {
-            customerMap.set(key, { ...o.customer, order_count: 0, total_spent: 0, ip_history: [] });
+            customerMap.set(key, { ...o.customer, order_count: 0, total_spent: 0 });
         }
         
         let c = customerMap.get(key);
         c.order_count += 1;
-        
-        if (o.status !== 'Cancelled' && o.status !== 'Abandoned') {
-            c.total_spent += o.total;
-        }
-
-        if (o.ip_address && !c.ip_history.includes(o.ip_address)) {
-            c.ip_history.push(o.ip_address);
+        if (o.status === 'Confirmed') {
+            c.total_spent += (o.total || 0);
         }
     });
 
     let customers = Array.from(customerMap.values());
-
-    customers.forEach(c => {
-        c.customer_tag = 'new';
-        if (c.ip_history && c.ip_history.length >= 4) c.customer_tag = 'suspicious';
-        else if (c.total_spent >= 2000) c.customer_tag = 'vip';
-        else if (c.order_count >= 2) c.customer_tag = 'returning';
-    });
-
-    // Update global USERS so modal works
-    USERS = customers;
+    USERS = customers; // Sync global USERS
 
     const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
-    const filterVal = filterSelect ? filterSelect.value : 'all';
-
     const filtered = customers.filter(u => {
-        const matchesSearch = (u.name && u.name.toLowerCase().includes(searchTerm)) || 
-                              (u.email && u.email.toLowerCase().includes(searchTerm)) || 
-                              (u.phone && u.phone.includes(searchTerm));
-        const matchesFilter = filterVal === 'all' || u.customer_tag === filterVal;
-        return matchesSearch && matchesFilter;
+        return (u.name && u.name.toLowerCase().includes(searchTerm)) || 
+               (u.email && u.email.toLowerCase().includes(searchTerm)) || 
+               (u.phone && u.phone.includes(searchTerm));
     });
 
     if (filtered.length === 0) {
-        list.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No customers match.</p>';
+        list.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No customers found.</p>';
         return;
     }
 
     list.innerHTML = filtered.map(u => {
-        let tagColor = 'bg-zinc-800 text-zinc-400';
-        if (u.customer_tag === 'new') tagColor = 'bg-blue-900/30 text-blue-400 border-blue-900/50';
-        if (u.customer_tag === 'returning') tagColor = 'bg-emerald-900/30 text-emerald-400 border-emerald-900/50';
-        if (u.customer_tag === 'vip') tagColor = 'bg-yellow-900/30 text-yellow-500 border-yellow-900/50';
-        if (u.customer_tag === 'suspicious') tagColor = 'bg-red-900/30 text-red-500 border-red-900/50';
-
         return `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 cursor-pointer transition-colors" onclick="openUserProfile('${u.email || u.phone}')">
-            <div class="flex justify-between items-start mb-4">
-                <h4 class="font-bold text-lg">${u.name}</h4>
-                <span class="px-2 py-1 text-[10px] font-black uppercase tracking-widest rounded border ${tagColor}">${u.customer_tag || 'NEW'}</span>
-            </div>
-            <div class="space-y-1 mb-4">
-                <p class="text-sm text-zinc-400"><i data-lucide="mail" class="w-3 h-3 inline mr-1"></i> ${u.email || 'N/A'}</p>
-                <p class="text-sm text-zinc-400"><i data-lucide="phone" class="w-3 h-3 inline mr-1"></i> ${u.phone || 'N/A'}</p>
-            </div>
-            <div class="flex justify-between items-end border-t border-zinc-800 pt-4">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-primary transition-colors cursor-pointer" onclick="openUserProfile('${u.email || u.phone}')">
+            <div class="flex items-center gap-4 mb-4">
+                <div class="w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center font-black text-xl text-primary">
+                    ${u.name ? u.name[0].toUpperCase() : 'U'}
+                </div>
                 <div>
-                    <p class="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Total Spent</p>
+                    <h4 class="font-bold text-white text-lg">${u.name}</h4>
+                    <p class="text-xs text-zinc-500">${u.email || u.phone}</p>
+                </div>
+            </div>
+            <div class="flex justify-between items-center border-t border-zinc-800 pt-4">
+                <div>
+                    <p class="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">Total Spend</p>
                     <p class="font-black text-emerald-400">Tk ${u.total_spent || 0}</p>
                 </div>
                 <div class="text-right">
-                    <p class="text-[10px] text-zinc-500 uppercase tracking-widest font-bold">Orders</p>
-                    <p class="font-bold text-zinc-300">#${u.order_count || 0}</p>
+                    <p class="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">Orders</p>
+                    <p class="font-black text-white">${u.order_count || 0}</p>
                 </div>
             </div>
         </div>
@@ -1272,58 +1335,34 @@ function openUserProfile(idOrEmail) {
     document.getElementById('user-profile-name').textContent = user.name;
     document.getElementById('user-profile-email').textContent = user.email || 'N/A';
     document.getElementById('user-profile-phone').textContent = user.phone || 'N/A';
-    document.getElementById('user-profile-first').textContent = user.first_seen ? new Date(user.first_seen).toLocaleDateString() : 'Unknown';
-    document.getElementById('user-profile-last').textContent = user.last_seen ? new Date(user.last_seen).toLocaleDateString() : 'Unknown';
-    document.getElementById('user-profile-spent').textContent = `Tk ${user.total_spent || 0}`;
-    document.getElementById('user-profile-orders-count').textContent = user.order_count || 0;
-
-    let tagColor = 'bg-zinc-800 text-zinc-400';
-    if (user.customer_tag === 'new') tagColor = 'bg-blue-900/30 text-blue-500 border-blue-900/50';
-    if (user.customer_tag === 'returning') tagColor = 'bg-emerald-900/30 text-emerald-500 border-emerald-900/50';
-    if (user.customer_tag === 'vip') tagColor = 'bg-yellow-900/30 text-yellow-500 border-yellow-900/50';
-    if (user.customer_tag === 'suspicious') tagColor = 'bg-red-900/30 text-red-500 border-red-900/50';
-
-    document.getElementById('user-profile-badges').innerHTML = `
-        <span class="px-3 py-1 text-[10px] font-black uppercase tracking-widest rounded border ${tagColor}">${user.customer_tag || 'NEW'}</span>
-    `;
-
-    const ipsContainer = document.getElementById('user-profile-ips');
-    const ips = user.ip_history || [];
-    if (ips.length === 0) {
-        ipsContainer.innerHTML = '<span class="text-sm text-zinc-500">No IP history.</span>';
-    } else {
-        const isSuspiciousIPs = ips.length >= 4;
-        ipsContainer.innerHTML = ips.map((ip, idx) => `
-            <span class="px-2 py-1 text-xs bg-zinc-800 text-zinc-400 rounded border border-zinc-700 ${isSuspiciousIPs ? 'border-red-900/50 text-red-400' : ''}">
-                ${ip}
-            </span>
-        `).join('');
-    }
+    
+    const userOrders = ORDERS.filter(o => 
+        (user.email && o.customer.email === user.email) || 
+        (user.phone && o.customer.phone === user.phone)
+    ).sort((a,b) => new Date(b.date) - new Date(a.date));
 
     const ordersTable = document.getElementById('user-profile-orders-table');
-    const userOrders = ORDERS.filter(o => o.customer.email === user.email || o.customer.phone === user.phone);
     if (userOrders.length === 0) {
-        ordersTable.innerHTML = '<tr><td colspan="6" class="py-4 px-4 text-center text-zinc-500">No orders found.</td></tr>';
+        ordersTable.innerHTML = '<tr><td colspan="5" class="py-4 px-4 text-center text-zinc-500">No orders found.</td></tr>';
     } else {
         ordersTable.innerHTML = userOrders.map(o => `
             <tr>
-                <td class="py-3 px-4 text-zinc-300">#${o.id}</td>
+                <td class="py-3 px-4 text-zinc-300 font-bold">#${o.id.toString().slice(-6)}</td>
                 <td class="py-3 px-4 text-zinc-400">${new Date(o.date).toLocaleDateString()}</td>
-                <td class="py-3 px-4 text-zinc-400">${o.items.length} items</td>
                 <td class="py-3 px-4 font-bold text-white">Tk ${o.total}</td>
-                <td class="py-3 px-4 text-zinc-400">${o.paymentMethod || 'N/A'}</td>
-                <td class="py-3 px-4 text-zinc-400">
-                    <select onchange="updateOrderStatus('${o.id}', this.value)" class="bg-zinc-800 border border-zinc-700 rounded p-1 text-xs font-bold ${
-                        o.status === 'Pending' ? 'text-yellow-500' :
-                        o.status === 'Delivered' ? 'text-emerald-500' :
-                        o.status === 'Cancelled' ? 'text-red-500' :
-                        o.status === 'Abandoned' ? 'text-zinc-500' : 'text-zinc-300'
-                    }">
-                        <option value="Pending" ${o.status === 'Pending' ? 'selected' : ''}>PENDING</option>
-                        <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>DELIVERED</option>
-                        <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>CANCELLED</option>
-                        <option value="Abandoned" ${o.status === 'Abandoned' ? 'selected' : ''}>ABANDONED</option>
-                    </select>
+                <td class="py-3 px-4">
+                    <span class="px-2 py-0.5 text-[10px] font-black uppercase rounded ${
+                        o.status === 'Pending' ? 'bg-yellow-500/10 text-yellow-500' :
+                        o.status === 'Confirmed' ? 'bg-emerald-500/10 text-emerald-400' :
+                        'bg-zinc-800 text-zinc-500'
+                    }">${o.status}</span>
+                </td>
+                <td class="py-3 px-4 text-right">
+                    <div class="flex gap-2 justify-end">
+                        <button onclick="updateOrderStatus('${o.id}', 'Pending')" class="p-1 hover:text-primary transition-colors"><i data-lucide="rotate-ccw" class="w-4 h-4"></i></button>
+                        <button onclick="updateOrderStatus('${o.id}', 'Confirmed')" class="p-1 hover:text-emerald-400 transition-colors"><i data-lucide="check-circle" class="w-4 h-4"></i></button>
+                        <button onclick="updateOrderStatus('${o.id}', 'Abandoned')" class="p-1 hover:text-red-400 transition-colors"><i data-lucide="user-minus" class="w-4 h-4"></i></button>
+                    </div>
                 </td>
             </tr>
         `).join('');
@@ -1331,6 +1370,7 @@ function openUserProfile(idOrEmail) {
 
     const modal = document.getElementById('user-profile-modal');
     modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
 }
 
 function closeUserProfileModal() {
@@ -1346,45 +1386,33 @@ function renderAdminDashboard() {
     today.setHours(0,0,0,0);
     const thisMonth = new Date(today.getFullYear(), today.getMonth(), 1);
     
+    let totalRevenue = 0;
     let todayRevenue = 0;
     let monthRevenue = 0;
-    let deliveredToday = 0;
+    let confirmedCount = 0;
     let pendingCount = 0;
     let abandonedCount = 0;
-    let cancelledCount = 0;
 
     const productSales = {};
 
     ORDERS.forEach(order => {
-        let isDeliveredToday = false;
-        let isDeliveredThisMonth = false;
-
-        if (order.status === 'Delivered') {
-            const delDateStr = order.delivered_at || order.date;
-            const d = new Date(delDateStr);
-            isDeliveredToday = d >= today;
-            isDeliveredThisMonth = d >= thisMonth;
-
-            if (isDeliveredToday) {
-                todayRevenue += order.total;
-                deliveredToday++;
-            }
-            if (isDeliveredThisMonth) {
-                monthRevenue += order.total;
-            }
+        if (order.status === 'Confirmed') {
+            totalRevenue += (order.total || 0);
+            confirmedCount++;
             
-            if (isDeliveredThisMonth) {
-                const items = typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []);
-                items.forEach(item => {
-                    if (!productSales[item.name]) productSales[item.name] = 0;
-                    productSales[item.name] += item.quantity;
-                });
-            }
-        }
+            const d = new Date(order.date);
+            if (d >= today) todayRevenue += (order.total || 0);
+            if (d >= thisMonth) monthRevenue += (order.total || 0);
 
-        if (order.status === 'Pending') pendingCount++;
-        if (order.status === 'Abandoned') abandonedCount++;
-        if (order.status === 'Cancelled') cancelledCount++;
+            const items = Array.isArray(order.items) ? order.items : [];
+            items.forEach(item => {
+                productSales[item.name] = (productSales[item.name] || 0) + (item.quantity || 1);
+            });
+        } else if (order.status === 'Pending') {
+            pendingCount++;
+        } else if (order.status === 'Abandoned') {
+            abandonedCount++;
+        }
     });
 
     const topProducts = Object.entries(productSales)
@@ -1401,67 +1429,78 @@ function renderAdminDashboard() {
         if ((user.order_count || 1) >= 2) returningUsers++;
     });
 
-    const newUsers = USERS.length - returningUsers;
-
     statsContainer.innerHTML = `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Today's Revenue / Delivered</p>
-            <h3 class="text-3xl font-black text-emerald-400">Tk ${todayRevenue}</h3>
-            <p class="text-xs text-emerald-500 mt-2">${deliveredToday} orders delivered today</p>
-        </div>
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 relative">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">This Month's Revenue</p>
-            <h3 class="text-3xl font-black text-blue-400">Tk ${monthRevenue}</h3>
-        </div>
-        <div class="bg-zinc-900 border ${pendingCount > 0 ? 'border-yellow-500/50' : 'border-zinc-800'} rounded-2xl p-6 relative">
-            <p class="text-xs ${pendingCount > 0 ? 'text-yellow-500' : 'text-zinc-500'} font-bold uppercase tracking-widest mb-2">Pending Orders</p>
-            <h3 class="text-3xl font-black ${pendingCount > 0 ? 'text-yellow-400' : 'text-white'}">${pendingCount}</h3>
-        </div>
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col justify-between">
-            <div>
-                <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Defected Orders</p>
-            </div>
-            <div class="flex justify-between items-end mt-2">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm">
+            <p class="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-2">Total Sales (Confirmed)</p>
+            <h4 class="text-3xl font-black text-white">Tk ${totalRevenue.toLocaleString()}</h4>
+            <div class="flex gap-4 mt-4 pt-4 border-t border-zinc-800/50">
                 <div>
-                   <p class="text-sm font-bold text-zinc-400">Abandoned</p>
-                   <h3 class="text-2xl font-black text-zinc-300">${abandonedCount}</h3>
+                    <p class="text-zinc-500 text-[9px] font-bold uppercase">Today</p>
+                    <p class="text-emerald-400 font-bold">Tk ${todayRevenue}</p>
                 </div>
-                <div class="text-right">
-                   <p class="text-sm font-bold text-red-400/80">Cancelled</p>
-                   <h3 class="text-2xl font-black text-red-500">${cancelledCount}</h3>
+                <div>
+                    <p class="text-zinc-500 text-[9px] font-bold uppercase">This Month</p>
+                    <p class="text-primary font-bold">Tk ${monthRevenue}</p>
                 </div>
             </div>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm">
+            <p class="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-2">Confirmed</p>
+            <h4 class="text-3xl font-black text-emerald-400">${confirmedCount}</h4>
+            <p class="text-zinc-500 text-xs mt-2 font-medium">Orders processed</p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm">
+            <p class="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-2">Pending</p>
+            <h4 class="text-3xl font-black text-yellow-500">${pendingCount}</h4>
+            <p class="text-zinc-500 text-xs mt-2 font-medium">Requires attention</p>
+        </div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm">
+            <p class="text-zinc-500 text-[10px] font-black uppercase tracking-widest mb-2">Abandoned</p>
+            <h4 class="text-3xl font-black text-zinc-500">${abandonedCount}</h4>
+            <p class="text-zinc-500 text-xs mt-2 font-medium">Lost sessions</p>
         </div>
     `;
 
     contentContainer.innerHTML = `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-4">Top 5 Products (This Month)</p>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm">
+            <h4 class="font-black text-lg text-white mb-6 uppercase tracking-wider flex items-center gap-2">
+                <i data-lucide="bar-chart-3" class="w-5 h-5 text-primary"></i> Top Sellers
+            </h4>
             <div class="space-y-4">
-                ${topProducts.length > 0 ? topProducts.map((p, i) => `
-                    <div class="flex justify-between items-center bg-zinc-950 p-3 rounded-xl border border-zinc-800">
-                        <span class="font-bold flex items-center gap-2"><span class="text-zinc-500 text-xs">#${i+1}</span> ${p[0]}</span>
-                        <span class="text-sm font-bold bg-blue-900/30 text-blue-400 px-2 py-1 rounded border border-blue-900/50">${p[1]} sold</span>
+                ${topProducts.map(([name, count], i) => `
+                    <div class="flex items-center justify-between group">
+                        <div class="flex items-center gap-3">
+                            <span class="text-zinc-600 font-bold text-xs">#${i+1}</span>
+                            <span class="text-zinc-300 font-bold text-sm">${name}</span>
+                        </div>
+                        <span class="bg-zinc-800 text-zinc-400 px-3 py-1 rounded-xl text-[10px] font-black tracking-widest border border-zinc-700/50">${count} SOLD</span>
                     </div>
-                `).join('') : '<p class="text-zinc-500 text-sm">No sales this month.</p>'}
+                `).join('')}
+                ${topProducts.length === 0 ? '<p class="text-zinc-600 text-center py-10 italic">No data yet.</p>' : ''}
             </div>
         </div>
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-4">Customer Retention</p>
-            <div class="flex items-center justify-between mb-4">
-                <span class="text-sm text-zinc-400">Total Users</span>
-                <span class="font-bold text-2xl">${USERS.length}</span>
-            </div>
-            <div class="w-full bg-zinc-800 h-6 rounded-lg overflow-hidden flex border border-zinc-700">
-                <div class="bg-emerald-500 h-full transition-all" style="width: ${USERS.length ? (returningUsers/USERS.length)*100 : 0}%"></div>
-                <div class="bg-blue-500 h-full transition-all" style="width: ${USERS.length ? (newUsers/USERS.length)*100 : 0}%"></div>
-            </div>
-            <div class="flex justify-between mt-4 text-xs font-bold uppercase tracking-wider">
-                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-emerald-500 rounded-sm"></div><span class="text-emerald-500">${returningUsers} Returning</span></div>
-                <div class="flex items-center gap-2"><div class="w-3 h-3 bg-blue-500 rounded-sm"></div><span class="text-blue-500">${newUsers} New</span></div>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-sm">
+            <h4 class="font-black text-lg text-white mb-6 uppercase tracking-wider flex items-center gap-2">
+                <i data-lucide="clock" class="w-5 h-5 text-yellow-500"></i> Recent Activity
+            </h4>
+            <div class="space-y-4">
+                ${ORDERS.slice(-5).reverse().map(o => `
+                    <div class="flex items-center justify-between border-b border-zinc-800/30 pb-3 last:border-0 last:pb-0 group">
+                        <div>
+                            <p class="font-bold text-zinc-200">${o.customer.name}</p>
+                            <p class="text-[10px] text-zinc-600 uppercase font-black tracking-widest">Order #${o.id.toString().slice(-6)} • Tk ${o.total}</p>
+                        </div>
+                        <span class="text-[9px] font-black uppercase px-2 py-1 rounded border border-zinc-800 ${
+                            o.status === 'Pending' ? 'bg-yellow-500/10 text-yellow-500 border-yellow-500/20' : 
+                            o.status === 'Confirmed' ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20' : 
+                            'bg-zinc-950 text-zinc-600'
+                        }">${o.status}</span>
+                    </div>
+                `).join('')}
             </div>
         </div>
     `;
-    if(window.lucide) window.lucide.createIcons();
+
+    if (window.lucide) window.lucide.createIcons();
 }
 
