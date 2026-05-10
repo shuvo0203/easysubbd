@@ -519,10 +519,19 @@ function updateAdminNavUI() {
             btn.classList.add('text-zinc-400', 'hover:bg-zinc-800');
         }
     });
+
+    const updateBtns = document.getElementById('update-buttons-container');
+    if (updateBtns) {
+        if (currentAdminSection === 'products' || currentAdminSection === 'slider') {
+            updateBtns.classList.remove('hidden');
+        } else {
+            updateBtns.classList.add('hidden');
+        }
+    }
 }
 
 function renderAdminSection() {
-    const sections = ['section-products', 'section-orders', 'section-slider', 'section-users', 'section-dashboard-main'];
+    const sections = ['section-products', 'section-slider', 'section-customers', 'section-dashboard-main'];
     sections.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
@@ -532,9 +541,8 @@ function renderAdminSection() {
     if (currentEl) currentEl.classList.remove('hidden');
 
     if (currentAdminSection === 'products') renderAdminProducts();
-    if (currentAdminSection === 'orders') renderAdminOrders();
     if (currentAdminSection === 'slider') renderAdminSlider();
-    if (currentAdminSection === 'users') renderAdminUsers();
+    if (currentAdminSection === 'customers') renderAdminCustomers();
     if (currentAdminSection === 'dashboard-main') renderAdminDashboard();
     
     if (window.lucide) window.lucide.createIcons();
@@ -1059,63 +1067,110 @@ function renderAdminOrders() {
 }
 
 async function updateOrderStatus(orderId, newStatus) {
-    const orderIndex = ORDERS.findIndex(o => o.id === orderId);
+    const orderIndex = ORDERS.findIndex(o => o.id == orderId); // using loose equality just in case id is string/int mixed
     if (orderIndex === -1) return;
     
-    ORDERS[orderIndex].status = newStatus;
+    const currentOrder = ORDERS[orderIndex];
+    let updatePayload = { status: newStatus };
     
-    // Additional logic hooks
-    if (newStatus === 'Confirmed' && !ORDERS[orderIndex].confirmed_at) {
-        ORDERS[orderIndex].confirmed_at = new Date().toISOString();
-        if (!ORDERS[orderIndex].pixel_purchase_fired && typeof fbq !== 'undefined') {
-            fbq('track', 'Purchase', { currency: 'BDT', value: ORDERS[orderIndex].total });
-            ORDERS[orderIndex].pixel_purchase_fired = true;
+    if (newStatus === 'Delivered' && !currentOrder.delivered_at) {
+        updatePayload.delivered_at = new Date().toISOString();
+        if (!currentOrder.pixel_purchase_fired) {
+            updatePayload.pixel_purchase_fired = true;
         }
-        
-        // Show WhatsApp Message
-        const customerPhone = ORDERS[orderIndex].customer.whatsapp || ORDERS[orderIndex].customer.phone;
-        const msg = encodeURIComponent(`আপনার Order #${orderId} confirmed হয়েছে। Payment পাওয়া গেছে। শীঘ্রই আপনার subscription details পাঠানো হবে। - EasySub`);
-        if (customerPhone) window.open(`https://wa.me/${customerPhone}?text=${msg}`, '_blank');
     }
-    
-    if (newStatus === 'Delivered' && !ORDERS[orderIndex].delivered_at) {
-        ORDERS[orderIndex].delivered_at = new Date().toISOString();
-        // Show WhatsApp Message
-        const customerPhone = ORDERS[orderIndex].customer.whatsapp || ORDERS[orderIndex].customer.phone;
-        const msg = encodeURIComponent(`আপনার Order #${orderId} deliver হয়েছে। আপনার subscription এখন active। যেকোনো সমস্যায় আমাদের জানান। - EasySub`);
-        if (customerPhone) window.open(`https://wa.me/${customerPhone}?text=${msg}`, '_blank');
+    if (newStatus === 'Abandoned' && !currentOrder.abandoned_at) {
+        updatePayload.abandoned_at = new Date().toISOString();
     }
 
     try {
-        await fetch('/api/orders', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify(ORDERS[orderIndex])
-        });
+        updateFuckingStatus('SYNC_DB', 'SYNCING', `Updating order ${orderId}...`);
+        
+        const { data, error } = await window.supabase.from('orders').update(updatePayload).eq('id', orderId);
+        if (error) throw error;
+        
+        ORDERS[orderIndex].status = newStatus;
+        if (updatePayload.delivered_at) ORDERS[orderIndex].delivered_at = updatePayload.delivered_at;
+        if (updatePayload.abandoned_at) ORDERS[orderIndex].abandoned_at = updatePayload.abandoned_at;
+        if (updatePayload.pixel_purchase_fired) ORDERS[orderIndex].pixel_purchase_fired = updatePayload.pixel_purchase_fired;
+        
+        if (newStatus === 'Delivered' && updatePayload.delivered_at) {
+            if (updatePayload.pixel_purchase_fired && typeof fbq !== 'undefined') {
+                fbq('track', 'Purchase', { currency: 'BDT', value: currentOrder.total, order_id: orderId });
+            }
+            const customerPhone = currentOrder.customer.whatsapp || currentOrder.customer.phone;
+            const msg = encodeURIComponent(`আপনার Order #${orderId} deliver হয়েছে। আপনার subscription এখন active। যেকোনো সমস্যায় আমাদের জানান। - EasySub`);
+            if (customerPhone) window.open(`https://wa.me/${customerPhone}?text=${msg}`, '_blank');
+        }
+
         updateFuckingStatus('SYNC_DB', 'SYNCED', `Order ${orderId} updated to ${newStatus}`);
+        
+        if (document.getElementById('user-profile-modal') && !document.getElementById('user-profile-modal').classList.contains('hidden')) {
+            const cus = USERS.find(u => u.email === currentOrder.customer.email || u.phone === currentOrder.customer.phone);
+            if (cus) openUserProfile(cus.id || cus.email || cus.phone);
+        } else if (currentAdminSection === 'customers') {
+            renderAdminCustomers();
+        }
+        renderAdminDashboard();
+
     } catch(e) {
         console.error('Order update failed', e);
         updateFuckingStatus('SYNC_DB', 'ERROR', `Order update failed`);
+        alert(`Failed to update order status: ${e.message}`);
+        
+        if (document.getElementById('user-profile-modal') && !document.getElementById('user-profile-modal').classList.contains('hidden')) {
+            const cus = USERS.find(u => u.email === currentOrder.customer.email || u.phone === currentOrder.customer.phone);
+            if (cus) openUserProfile(cus.id || cus.email || cus.phone);
+        }
     }
-
-    renderAdminOrders();
 }
 
-function renderAdminUsers() {
-    const container = document.getElementById('admin-user-list');
-    const searchInput = document.getElementById('admin-users-search');
-    const filterSelect = document.getElementById('admin-users-filter');
-    if (!container) return;
+function renderAdminCustomers() {
+    const list = document.getElementById('admin-customers-list');
+    const searchInput = document.getElementById('admin-customers-search');
+    const filterSelect = document.getElementById('admin-customers-filter');
+    if (!list) return;
 
-    if (USERS.length === 0) {
-        container.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No users yet.</p>';
-        return;
-    }
+    // Group orders by email or phone to get unique customers
+    const customerMap = new Map();
+
+    ORDERS.forEach(o => {
+        if (!o.customer) return;
+        const key = o.customer.email || o.customer.phone;
+        if (!key) return;
+
+        if (!customerMap.has(key)) {
+            customerMap.set(key, { ...o.customer, order_count: 0, total_spent: 0, ip_history: [] });
+        }
+        
+        let c = customerMap.get(key);
+        c.order_count += 1;
+        
+        if (o.status !== 'Cancelled' && o.status !== 'Abandoned') {
+            c.total_spent += o.total;
+        }
+
+        if (o.ip_address && !c.ip_history.includes(o.ip_address)) {
+            c.ip_history.push(o.ip_address);
+        }
+    });
+
+    let customers = Array.from(customerMap.values());
+
+    customers.forEach(c => {
+        c.customer_tag = 'new';
+        if (c.ip_history && c.ip_history.length >= 4) c.customer_tag = 'suspicious';
+        else if (c.total_spent >= 2000) c.customer_tag = 'vip';
+        else if (c.order_count >= 2) c.customer_tag = 'returning';
+    });
+
+    // Update global USERS so modal works
+    USERS = customers;
 
     const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
     const filterVal = filterSelect ? filterSelect.value : 'all';
 
-    const filteredUsers = USERS.filter(u => {
+    const filtered = customers.filter(u => {
         const matchesSearch = (u.name && u.name.toLowerCase().includes(searchTerm)) || 
                               (u.email && u.email.toLowerCase().includes(searchTerm)) || 
                               (u.phone && u.phone.includes(searchTerm));
@@ -1123,12 +1178,12 @@ function renderAdminUsers() {
         return matchesSearch && matchesFilter;
     });
 
-    if (filteredUsers.length === 0) {
-        container.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No users match filters.</p>';
+    if (filtered.length === 0) {
+        list.innerHTML = '<p class="text-center col-span-full text-zinc-500 py-10">No customers match.</p>';
         return;
     }
 
-    container.innerHTML = filteredUsers.map(u => {
+    list.innerHTML = filtered.map(u => {
         let tagColor = 'bg-zinc-800 text-zinc-400';
         if (u.customer_tag === 'new') tagColor = 'bg-blue-900/30 text-blue-400 border-blue-900/50';
         if (u.customer_tag === 'returning') tagColor = 'bg-emerald-900/30 text-emerald-400 border-emerald-900/50';
@@ -1136,7 +1191,7 @@ function renderAdminUsers() {
         if (u.customer_tag === 'suspicious') tagColor = 'bg-red-900/30 text-red-500 border-red-900/50';
 
         return `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 cursor-pointer transition-colors" onclick="openUserProfile('${u.id || u.email || u.phone}')">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-zinc-700 cursor-pointer transition-colors" onclick="openUserProfile('${u.email || u.phone}')">
             <div class="flex justify-between items-start mb-4">
                 <h4 class="font-bold text-lg">${u.name}</h4>
                 <span class="px-2 py-1 text-[10px] font-black uppercase tracking-widest rounded border ${tagColor}">${u.customer_tag || 'NEW'}</span>
@@ -1203,12 +1258,24 @@ function openUserProfile(idOrEmail) {
     } else {
         ordersTable.innerHTML = userOrders.map(o => `
             <tr>
-                <td class="py-3 px-4 text-zinc-300">#${o.id.toString().slice(-6)}</td>
+                <td class="py-3 px-4 text-zinc-300">#${o.id}</td>
                 <td class="py-3 px-4 text-zinc-400">${new Date(o.date).toLocaleDateString()}</td>
                 <td class="py-3 px-4 text-zinc-400">${o.items.length} items</td>
                 <td class="py-3 px-4 font-bold text-white">Tk ${o.total}</td>
-                <td class="py-3 px-4 text-zinc-400">${o.status}</td>
                 <td class="py-3 px-4 text-zinc-400">${o.paymentMethod || 'N/A'}</td>
+                <td class="py-3 px-4 text-zinc-400">
+                    <select onchange="updateOrderStatus('${o.id}', this.value)" class="bg-zinc-800 border border-zinc-700 rounded p-1 text-xs font-bold ${
+                        o.status === 'Pending' ? 'text-yellow-500' :
+                        o.status === 'Delivered' ? 'text-emerald-500' :
+                        o.status === 'Cancelled' ? 'text-red-500' :
+                        o.status === 'Abandoned' ? 'text-zinc-500' : 'text-zinc-300'
+                    }">
+                        <option value="Pending" ${o.status === 'Pending' ? 'selected' : ''}>PENDING</option>
+                        <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>DELIVERED</option>
+                        <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>CANCELLED</option>
+                        <option value="Abandoned" ${o.status === 'Abandoned' ? 'selected' : ''}>ABANDONED</option>
+                    </select>
+                </td>
             </tr>
         `).join('');
     }
@@ -1232,22 +1299,32 @@ function renderAdminDashboard() {
     
     let todayRevenue = 0;
     let monthRevenue = 0;
-    let todayOrders = 0;
+    let deliveredToday = 0;
     let pendingCount = 0;
     let abandonedCount = 0;
+    let cancelledCount = 0;
 
     const productSales = {};
 
     ORDERS.forEach(order => {
-        const d = new Date(order.date);
-        const isToday = d >= today;
-        const isThisMonth = d >= thisMonth;
+        let isDeliveredToday = false;
+        let isDeliveredThisMonth = false;
 
-        if (order.status === 'Confirmed' || order.status === 'Delivered') {
-            if (isToday) todayRevenue += order.total;
-            if (isThisMonth) monthRevenue += order.total;
+        if (order.status === 'Delivered') {
+            const delDateStr = order.delivered_at || order.date;
+            const d = new Date(delDateStr);
+            isDeliveredToday = d >= today;
+            isDeliveredThisMonth = d >= thisMonth;
+
+            if (isDeliveredToday) {
+                todayRevenue += order.total;
+                deliveredToday++;
+            }
+            if (isDeliveredThisMonth) {
+                monthRevenue += order.total;
+            }
             
-            if (isThisMonth) {
+            if (isDeliveredThisMonth) {
                 const items = typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []);
                 items.forEach(item => {
                     if (!productSales[item.name]) productSales[item.name] = 0;
@@ -1256,9 +1333,9 @@ function renderAdminDashboard() {
             }
         }
 
-        if (isToday) todayOrders++;
         if (order.status === 'Pending') pendingCount++;
         if (order.status === 'Abandoned') abandonedCount++;
+        if (order.status === 'Cancelled') cancelledCount++;
     });
 
     const topProducts = Object.entries(productSales)
@@ -1279,21 +1356,32 @@ function renderAdminDashboard() {
 
     statsContainer.innerHTML = `
         <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Today's Revenue</p>
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Today's Revenue / Delivered</p>
             <h3 class="text-3xl font-black text-emerald-400">Tk ${todayRevenue}</h3>
-            <p class="text-xs text-zinc-500 mt-2">${todayOrders} orders today</p>
+            <p class="text-xs text-emerald-500 mt-2">${deliveredToday} orders delivered today</p>
         </div>
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">This Month</p>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 relative">
+            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">This Month's Revenue</p>
             <h3 class="text-3xl font-black text-blue-400">Tk ${monthRevenue}</h3>
         </div>
         <div class="bg-zinc-900 border ${pendingCount > 0 ? 'border-yellow-500/50' : 'border-zinc-800'} rounded-2xl p-6 relative">
             <p class="text-xs ${pendingCount > 0 ? 'text-yellow-500' : 'text-zinc-500'} font-bold uppercase tracking-widest mb-2">Pending Orders</p>
             <h3 class="text-3xl font-black ${pendingCount > 0 ? 'text-yellow-400' : 'text-white'}">${pendingCount}</h3>
         </div>
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6">
-            <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Abandoned / New (7d)</p>
-            <h3 class="text-3xl font-black text-zinc-300">${abandonedCount} <span class="text-lg font-medium text-zinc-500">/ ${newCustomersThisWeek}</span></h3>
+        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 flex flex-col justify-between">
+            <div>
+                <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest mb-2">Defected Orders</p>
+            </div>
+            <div class="flex justify-between items-end mt-2">
+                <div>
+                   <p class="text-sm font-bold text-zinc-400">Abandoned</p>
+                   <h3 class="text-2xl font-black text-zinc-300">${abandonedCount}</h3>
+                </div>
+                <div class="text-right">
+                   <p class="text-sm font-bold text-red-400/80">Cancelled</p>
+                   <h3 class="text-2xl font-black text-red-500">${cancelledCount}</h3>
+                </div>
+            </div>
         </div>
     `;
 

@@ -96,13 +96,10 @@
                     <button onclick="showSection('slider')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
                         <i data-lucide="image" class="w-5 h-5"></i> Slider
                     </button>
-                    <button onclick="showSection('orders')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="shopping-cart" class="w-5 h-5"></i> Orders
+                    <button onclick="showSection('customers')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
+                        <i data-lucide="users" class="w-5 h-5"></i> Customers
                     </button>
-                    <button onclick="showSection('users')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="users" class="w-5 h-5"></i> Users
-                    </button>
-                    <div class="pt-4 mt-8 border-t border-zinc-800 space-y-2">
+                    <div id="update-buttons-container" class="pt-4 mt-8 border-t border-zinc-800 space-y-2">
                         <button id="update-changes-btn" class="w-full flex items-center justify-center gap-3 p-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20">
                             <i data-lucide="save" class="w-5 h-5"></i> Update
                         </button>
@@ -172,29 +169,12 @@
                 <div id="admin-slider-grid" class="grid grid-cols-1 md:grid-cols-2 gap-6"></div>
             </div>
 
-            <div id="section-orders" class="dashboard-section hidden">
+            <div id="section-customers" class="dashboard-section hidden">
                 <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-bold">Orders</h2>
-                    <div class="flex gap-2">
-                        <select id="admin-orders-filter" class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm font-bold" onchange="renderAdminOrders()">
-                            <option value="all">All Orders</option>
-                            <option value="Pending">Pending</option>
-                            <option value="Confirmed">Confirmed</option>
-                            <option value="Delivered">Delivered</option>
-                            <option value="Abandoned">Abandoned</option>
-                            <option value="Cancelled">Cancelled</option>
-                        </select>
-                    </div>
-                </div>
-                <div id="admin-order-list" class="space-y-4"></div>
-            </div>
-
-            <div id="section-users" class="dashboard-section hidden">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-bold">Customer Management</h2>
+                    <h2 class="text-2xl font-bold">Customers</h2>
                     <div class="flex gap-4">
-                        <input type="text" id="admin-users-search" placeholder="Search name, phone, email..." class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm max-w-xs w-full" oninput="renderAdminUsers()">
-                        <select id="admin-users-filter" class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm font-bold" onchange="renderAdminUsers()">
+                        <input type="text" id="admin-customers-search" placeholder="Search name, phone, email..." class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm max-w-xs w-full" oninput="renderAdminCustomers()">
+                        <select id="admin-customers-filter" class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm font-bold" onchange="renderAdminCustomers()">
                             <option value="all">All</option>
                             <option value="new">New</option>
                             <option value="returning">Returning</option>
@@ -203,8 +183,7 @@
                         </select>
                     </div>
                 </div>
-                <!-- Customer List -->
-                <div id="admin-user-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+                <div id="admin-customers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
             </div>
         </main>
     </div>

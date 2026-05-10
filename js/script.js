@@ -1645,7 +1645,6 @@ async function handleCheckout(e) {
 
     const discountedSubtotal = subTotal - discount;
     const totalPrice = discountedSubtotal + currentTip;
-    const orderId = 'ES' + Math.floor(Math.random() * 1000000);
     
     let ip = 'Unknown';
     try {
@@ -1706,7 +1705,6 @@ async function handleCheckout(e) {
     }
 
     const newOrder = {
-        id: orderId,
         date: new Date().toISOString(),
         items: cart.map(item => ({ id: item.id, name: item.name, quantity: item.quantity, price: item.price })),
         total: totalPrice,
@@ -1735,9 +1733,13 @@ async function handleCheckout(e) {
         });
         
         if (!response.ok) {
-            const errorData = await response.json();
+            const errorData = await response.json().catch(()=>({}));
             throw new Error(errorData.error || 'Failed to sync order to server');
         }
+
+        const responseData = await response.json();
+        const orderId = responseData.id || ('ES' + Math.floor(Math.random() * 100000));
+        newOrder.id = orderId;
 
         // Save to local storage only after successful server sync
         orders.unshift(newOrder);
@@ -2467,14 +2469,12 @@ function checkAbandonedCheckouts() {
 async function fireAbandonedCheckout(candidate) {
     if (window.orderPlacedSuccessfully) return;
     try {
-        const orderId = 'AB-' + Math.floor(Math.random() * 100000);
         let phone = '';
         let email = '';
         if (candidate.contact.includes('@')) email = candidate.contact;
         else phone = candidate.contact;
 
         const newOrder = {
-            id: orderId,
             date: new Date(candidate.time).toISOString(),
             abandoned_at: new Date().toISOString(),
             items: candidate.cart.map(item => ({ id: item.id, name: item.name, quantity: item.quantity, price: item.price })),

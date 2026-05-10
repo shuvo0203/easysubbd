@@ -8,6 +8,31 @@ const HEADERS = {
 
 const originalFetch = window.fetch;
 
+// Mini Supabase SDK Wrapper to satisfy frontend code expecting supabase.from()
+window.supabase = {
+    from: (table) => ({
+        update: (data) => ({
+            eq: async (column, value) => {
+                try {
+                    const res = await originalFetch(`${SUPABASE_URL}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}`, {
+                        method: 'PATCH',
+                        headers: {
+                            ...HEADERS,
+                            'Prefer': 'return=representation'
+                        },
+                        body: JSON.stringify(data)
+                    });
+                    if (!res.ok) throw new Error(await res.text());
+                    const responseData = await res.json().catch(() => null);
+                    return { data: responseData, error: null };
+                } catch (error) {
+                    return { data: null, error };
+                }
+            }
+        })
+    })
+};
+
 // Bypass mock in dev environment to use the real server.js proxy/API
 const isDev = window.location.hostname === 'localhost' || 
               window.location.hostname.includes('aistudio') ||
@@ -151,7 +176,7 @@ window.fetch = async function(url, options) {
                         const res = await originalFetch(query, { headers: HEADERS });
                         const data = await res.json();
                         const formatted = data.map(o => ({
-                            id: o.order_id, date: o.date,
+                            id: o.id, date: o.date,
                             items: typeof o.items === 'string' ? JSON.parse(o.items) : (o.items || []),
                             total: o.total, tip: o.tip || 0, discount: o.discount || 0, status: o.status, paymentMethod: o.paymentMethod,
                             customer: { name: o.customer_name, email: o.customer_email, phone: o.customer_phone, whatsapp: o.customer_whatsapp || o.customer_phone, last4: o.customer_last4 || '' },
@@ -166,9 +191,15 @@ window.fetch = async function(url, options) {
                     try {
                         const order = JSON.parse(bodyStr);
                         const { id, date, items, total, status, paymentMethod, customer } = order;
-                        const existingRes = await originalFetch(`${SUPABASE_URL}/rest/v1/orders?select=*&order_id=eq.${id}`, { headers: HEADERS });
-                        const existing = await existingRes.json();
-                        if (existing && existing.length > 0) {
+                        
+                        let isUpdate = false;
+                        if (id) {
+                            const existingRes = await originalFetch(`${SUPABASE_URL}/rest/v1/orders?select=*&id=eq.${id}`, { headers: HEADERS });
+                            const existing = await existingRes.json();
+                            isUpdate = existing && existing.length > 0;
+                        }
+                        
+                        if (isUpdate) {
                             const updateFields = { status };
                             if ('ip_address' in order) updateFields.ip_address = order.ip_address;
                             if ('device_type' in order) updateFields.device_type = order.device_type;
@@ -177,17 +208,20 @@ window.fetch = async function(url, options) {
                             if ('abandoned_at' in order) updateFields.abandoned_at = order.abandoned_at;
                             if ('pixel_purchase_fired' in order) updateFields.pixel_purchase_fired = order.pixel_purchase_fired;
                             
-                            await originalFetch(`${SUPABASE_URL}/rest/v1/orders?order_id=eq.${id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields) });
+                            await originalFetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields) });
+                            return jsonResponse({ success: true, id });
                         } else {
-                            await originalFetch(`${SUPABASE_URL}/rest/v1/orders`, { method: 'POST', headers: { ...HEADERS, 'Prefer': 'return=minimal' }, body: JSON.stringify({
-                                order_id: id, date: date, items: JSON.stringify(items), total: total, tip: order.tip || 0, discount: order.discount || 0,
+                            const insertResp = await originalFetch(`${SUPABASE_URL}/rest/v1/orders`, { method: 'POST', headers: { ...HEADERS, 'Prefer': 'return=representation' }, body: JSON.stringify({
+                                date: date, items: JSON.stringify(items), total: total, tip: order.tip || 0, discount: order.discount || 0,
                                 status: status, paymentMethod: paymentMethod, customer_name: customer.name, customer_email: customer.email,
                                 customer_phone: customer.phone, customer_whatsapp: customer.whatsapp || customer.phone, customer_last4: customer.last4 || '',
                                 ip_address: order.ip_address, device_type: order.device_type, 
                                 confirmed_at: order.confirmed_at, delivered_at: order.delivered_at, abandoned_at: order.abandoned_at, pixel_purchase_fired: order.pixel_purchase_fired || false
                             }) });
+                            const insertedData = await insertResp.json();
+                            const newId = insertedData[0]?.id;
+                            return jsonResponse({ success: true, id: newId });
                         }
-                        return jsonResponse({ success: true });
                     } catch(e) {
                         return jsonResponse({ error: e.message }, 500);
                     }
@@ -201,29 +235,19 @@ window.fetch = async function(url, options) {
             return jsonResponse({ error: "Not found in mock" }, 404);
         };
 
-        // If in Dev, try real fetch first. If 404, don't mock (the server should handle it)
-        if (isDev) {
-            console.log('[Dev] API Call:', pathname);
-            return originalFetch(url, options);
-        }
-
         try {
-            const response = await originalFetch(url, options);
+            const response = await originalFetch(url, options).catch(() => null);
             
             // If response is OK, check if it's actually JSON
-            if (response.ok) {
+            if (response && response.ok) {
                 const contentType = response.headers.get('content-type');
                 if (contentType && contentType.includes('application/json')) {
                     return response;
                 }
-                // If it's 200 OK but HTML (likely a catch-all redirect), it's effectively a 404 for API
                 console.warn(`[Static Mock] Received non-JSON response (200 OK) for ${pathname}. Falling back to mock.`);
             }
 
-            if (!response.ok || !response.headers.get('content-type')?.includes('application/json')) {
-                return handleMock();
-            }
-            return response;
+            return handleMock();
         } catch (e) {
             console.error('[Static Mock] Fetch error:', e);
             return handleMock();
