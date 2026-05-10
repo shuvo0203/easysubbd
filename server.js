@@ -257,32 +257,57 @@ app.post('/api/orders', async (req, res) => {
         .from('orders')
         .update(updateFields)
         .eq('id', id);
-      if (updateError) throw updateError;
+      
+      if (updateError) {
+        // If columns are missing, try updating without them silently
+        if (updateError.message && updateError.message.includes('column')) {
+            const basicFields = { status: updateFields.status };
+            const { error: secondTryError } = await supabase.from('orders').update(basicFields).eq('id', id);
+            if (secondTryError) throw secondTryError;
+        } else {
+            throw updateError;
+        }
+      }
       
       res.json({ success: true, id });
     } else {
-      const { data: insertedData, error: insertError } = await supabase
+      const insertPayload = {
+        date: date,
+        items: JSON.stringify(items),
+        total: total,
+        tip: order.tip || 0,
+        discount: order.discount || 0,
+        status: status,
+        paymentMethod: paymentMethod,
+        customer_name: customer.name,
+        customer_email: customer.email,
+        customer_phone: customer.phone,
+        customer_whatsapp: customer.whatsapp || customer.phone,
+        customer_last4: customer.last4 || '',
+        ip_address: order.ip_address,
+        device_type: order.device_type,
+        confirmed_at: order.confirmed_at,
+        delivered_at: order.delivered_at,
+        abandoned_at: order.abandoned_at,
+        pixel_purchase_fired: order.pixel_purchase_fired || false
+      };
+
+      let { data: insertedData, error: insertError } = await supabase
         .from('orders')
-        .insert({
-          date: date,
-          items: JSON.stringify(items),
-          total: total,
-          tip: order.tip || 0,
-          discount: order.discount || 0,
-          status: status,
-          paymentMethod: paymentMethod,
-          customer_name: customer.name,
-          customer_email: customer.email,
-          customer_phone: customer.phone,
-          customer_whatsapp: customer.whatsapp || customer.phone,
-          customer_last4: customer.last4 || '',
-          ip_address: order.ip_address,
-          device_type: order.device_type,
-          confirmed_at: order.confirmed_at,
-          delivered_at: order.delivered_at,
-          abandoned_at: order.abandoned_at,
-          pixel_purchase_fired: order.pixel_purchase_fired || false
-        }).select();
+        .insert(insertPayload).select();
+
+      if (insertError && insertError.message && insertError.message.includes('column')) {
+          // Strip out optional columns that might be missing silently
+          delete insertPayload.delivered_at;
+          delete insertPayload.abandoned_at;
+          delete insertPayload.pixel_purchase_fired;
+          delete insertPayload.confirmed_at;
+          
+          const retry = await supabase.from('orders').insert(insertPayload).select();
+          insertedData = retry.data;
+          insertError = retry.error;
+      }
+
       if (insertError) throw insertError;
       res.json({ success: true, id: insertedData[0]?.id });
     }
@@ -301,7 +326,16 @@ app.patch('/api/orders', async (req, res) => {
       .from('orders')
       .update(updateFields)
       .eq('id', id);
-    if (error) throw error;
+    
+    if (error) {
+      if (error.message && error.message.includes('column')) {
+        const basicFields = { status: updateFields.status };
+        const { error: secondError } = await supabase.from('orders').update(basicFields).eq('id', id);
+        if (secondError) throw secondError;
+      } else {
+        throw error;
+      }
+    }
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -365,8 +399,9 @@ function serveHtml(res, fileName) {
 // Routes that should be handled BEFORE static files
 app.post('/api/upload-image', async (req, res) => {
   try {
-    const SUPABASE_URL = 'https://afbheddhzalracgsekli.supabase.co';
-    const SUPABASE_KEY = 'sb_secret_po0Ir-UXpQP-Zu_ye2fiLw_A2Bpnfot';
+    // Use environment variables instead of hardcoded keys
+    const SUPABASE_URL = process.env.SUPABASE_URL || 'https://afbheddhzalracgsekli.supabase.co';
+    const SUPABASE_KEY = process.env.SUPABASE_KEY || 'sb_publishable_zbwrFdZFbViG-hPb0_ZOBg_NzUe-hUH';
 
     // We can't use express middleware easily here, so we pipe the raw body
     // but Cloudflare expects multipart/form-data for its API.

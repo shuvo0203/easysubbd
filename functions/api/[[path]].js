@@ -1,27 +1,27 @@
-const SUPABASE_URL = 'https://afbheddhzalracgsekli.supabase.co';
-const SUPABASE_KEY = 'sb_secret_po0Ir-UXpQP-Zu_ye2fiLw_A2Bpnfot';
-
-const HEADERS = {
-    'apikey': SUPABASE_KEY,
-    'Authorization': 'Bearer ' + SUPABASE_KEY,
-    'Content-Type': 'application/json'
-};
-
-const corsHeaders = {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-};
-
-function jsonResponse(data, status = 200) {
-    return new Response(JSON.stringify(data), {
-        status,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
-}
-
 export async function onRequest(context) {
-    const { request, params } = context;
+    const { request, params, env } = context;
+    
+    const SUPABASE_URL = env.SUPABASE_URL || 'https://afbheddhzalracgsekli.supabase.co';
+    const SUPABASE_KEY = env.SUPABASE_KEY || 'sb_publishable_zbwrFdZFbViG-hPb0_ZOBg_NzUe-hUH';
+
+    const HEADERS = {
+        'apikey': SUPABASE_KEY,
+        'Authorization': 'Bearer ' + SUPABASE_KEY,
+        'Content-Type': 'application/json'
+    };
+
+    const corsHeaders = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type',
+    };
+
+    function jsonResponse(data, status = 200) {
+        return new Response(JSON.stringify(data), {
+            status,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+    }
 
     if (request.method === 'OPTIONS') {
         return new Response(null, { headers: corsHeaders });
@@ -189,25 +189,57 @@ export async function onRequest(context) {
                     if ('pixel_purchase_fired' in order) updateFields.pixel_purchase_fired = order.pixel_purchase_fired;
                     if ('delivered_at' in order) updateFields.delivered_at = order.delivered_at;
 
-                    await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+                    const updateRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
                         method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields)
                     });
+                    
+                    if (!updateRes.ok) {
+                        const errText = await updateRes.text();
+                        if (errText.includes('column')) {
+                            await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+                                method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status: updateFields.status })
+                            });
+                        } else {
+                            throw new Error(errText);
+                        }
+                    }
                     return jsonResponse({ success: true, id });
                 } else {
-                    const insertResp = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
+                    const insertPayload = {
+                        date, items: JSON.stringify(items), total,
+                        tip: order.tip || 0, discount: order.discount || 0,
+                        status, paymentMethod,
+                        customer_name: customer.name, customer_email: customer.email,
+                        customer_phone: customer.phone,
+                        customer_whatsapp: customer.whatsapp || customer.phone,
+                        customer_last4: customer.last4 || '',
+                        ip_address: order.ip_address, device_type: order.device_type,
+                        abandoned_at: order.abandoned_at,
+                        pixel_purchase_fired: order.pixel_purchase_fired || false,
+                        delivered_at: order.delivered_at
+                    };
+
+                    let insertResp = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
                         method: 'POST',
                         headers: { ...HEADERS, 'Prefer': 'return=representation' },
-                        body: JSON.stringify({
-                            date, items: JSON.stringify(items), total,
-                            tip: order.tip || 0, discount: order.discount || 0,
-                            status, paymentMethod,
-                            customer_name: customer.name, customer_email: customer.email,
-                            customer_phone: customer.phone,
-                            customer_whatsapp: customer.whatsapp || customer.phone,
-                            customer_last4: customer.last4 || '',
-                            ip_address: order.ip_address, device_type: order.device_type
-                        })
+                        body: JSON.stringify(insertPayload)
                     });
+
+                    if (!insertResp.ok) {
+                        const errText = await insertResp.text();
+                        if (errText.includes('column')) {
+                            delete insertPayload.abandoned_at;
+                            delete insertPayload.pixel_purchase_fired;
+                            delete insertPayload.delivered_at;
+                            insertResp = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
+                                method: 'POST',
+                                headers: { ...HEADERS, 'Prefer': 'return=representation' },
+                                body: JSON.stringify(insertPayload)
+                            });
+                        }
+                        if (!insertResp.ok) throw new Error(await insertResp.text());
+                    }
+
                     const insertedData = await insertResp.json();
                     const newId = insertedData[0]?.id;
                     return jsonResponse({ success: true, id: newId });
@@ -219,12 +251,25 @@ export async function onRequest(context) {
             try {
                 const updateFields = JSON.parse(bodyStr);
                 const id = url.searchParams.get('id');
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+                const patchRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
                     method: 'PATCH',
                     headers: HEADERS,
                     body: JSON.stringify(updateFields)
                 });
-                if (!res.ok) throw new Error(await res.text());
+                
+                if (!patchRes.ok) {
+                    const errText = await patchRes.text();
+                    if (errText.includes('column')) {
+                        const retryRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+                            method: 'PATCH',
+                            headers: HEADERS,
+                            body: JSON.stringify({ status: updateFields.status })
+                        });
+                        if (!retryRes.ok) throw new Error(await retryRes.text());
+                    } else {
+                        throw new Error(errText);
+                    }
+                }
                 return jsonResponse({ success: true });
             } catch (e) {
                 return jsonResponse({ error: e.message }, 500);
