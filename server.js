@@ -232,15 +232,19 @@ app.post('/api/orders', async (req, res) => {
   const order = req.body;
   const { id, date, items, total, status, paymentMethod, customer } = order;
   
+  let isUpdate = false;
   try {
-    const { data: existing, error: fetchError } = await supabase
-      .from('orders')
-      .select('*')
-      .eq('order_id', id);
-    
-    if (fetchError) throw fetchError;
+    if (id) {
+        const { data: existing, error: fetchError } = await supabase
+        .from('orders')
+        .select('*')
+        .eq('id', id);
+        
+        if (fetchError) throw fetchError;
+        if (existing && existing.length > 0) isUpdate = true;
+    }
 
-    if (existing && existing.length > 0) {
+    if (isUpdate) {
       const updateFields = { status };
       if ('ip_address' in order) updateFields.ip_address = order.ip_address;
       if ('device_type' in order) updateFields.device_type = order.device_type;
@@ -252,13 +256,14 @@ app.post('/api/orders', async (req, res) => {
       const { error: updateError } = await supabase
         .from('orders')
         .update(updateFields)
-        .eq('order_id', id);
+        .eq('id', id);
       if (updateError) throw updateError;
+      
+      res.json({ success: true, id });
     } else {
-      const { error: insertError } = await supabase
+      const { data: insertedData, error: insertError } = await supabase
         .from('orders')
         .insert({
-          order_id: id,
           date: date,
           items: JSON.stringify(items),
           total: total,
@@ -277,9 +282,26 @@ app.post('/api/orders', async (req, res) => {
           delivered_at: order.delivered_at,
           abandoned_at: order.abandoned_at,
           pixel_purchase_fired: order.pixel_purchase_fired || false
-        });
+        }).select();
       if (insertError) throw insertError;
+      res.json({ success: true, id: insertedData[0]?.id });
     }
+  } catch (error) {
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.patch('/api/orders', async (req, res) => {
+  try {
+    const id = req.query.id;
+    const updateFields = req.body;
+    if (!id) throw new Error("Order ID required");
+
+    const { error } = await supabase
+      .from('orders')
+      .update(updateFields)
+      .eq('id', id);
+    if (error) throw error;
     res.json({ success: true });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -301,7 +323,7 @@ app.get('/api/orders', async (req, res) => {
     
     // Format orders to match frontend expectation
     const formattedOrders = data.map(order => ({
-      id: order.order_id,
+      id: order.id,
       date: order.date,
       items: typeof order.items === 'string' ? JSON.parse(order.items) : (order.items || []),
       total: order.total,

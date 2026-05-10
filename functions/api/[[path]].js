@@ -139,20 +139,18 @@ export async function onRequest(context) {
             } catch (e) {
                 return jsonResponse({ error: e.message }, 500);
             }
-        }
-    }
-
-    // /api/orders
+         // /api/orders
     if (path === '/orders') {
         if (method === 'GET') {
             const email = url.searchParams.get('email');
             let query = `${SUPABASE_URL}/rest/v1/orders?select=*&order=date.desc`;
             if (email) query += `&customer_email=eq.${encodeURIComponent(email)}`;
+
             try {
                 const res = await fetch(query, { headers: HEADERS });
                 const data = await res.json();
                 const formatted = data.map(o => ({
-                    id: o.order_id, date: o.date,
+                    id: o.id, date: o.date,
                     items: typeof o.items === 'string' ? JSON.parse(o.items) : (o.items || []),
                     total: o.total, tip: o.tip || 0, discount: o.discount || 0,
                     status: o.status, paymentMethod: o.paymentMethod,
@@ -160,7 +158,12 @@ export async function onRequest(context) {
                         name: o.customer_name, email: o.customer_email,
                         phone: o.customer_phone, whatsapp: o.customer_whatsapp || o.customer_phone,
                         last4: o.customer_last4 || ''
-                    }
+                    },
+                    ip_address: o.ip_address,
+                    device_type: o.device_type,
+                    abandoned_at: o.abandoned_at,
+                    pixel_purchase_fired: o.pixel_purchase_fired,
+                    delivered_at: o.delivered_at
                 }));
                 return jsonResponse(formatted);
             } catch (e) {
@@ -170,27 +173,58 @@ export async function onRequest(context) {
             try {
                 const order = JSON.parse(bodyStr);
                 const { id, date, items, total, status, paymentMethod, customer } = order;
-                const existingRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?select=*&order_id=eq.${id}`, { headers: HEADERS });
-                const existing = await existingRes.json();
-                if (existing && existing.length > 0) {
-                    await fetch(`${SUPABASE_URL}/rest/v1/orders?order_id=eq.${id}`, {
-                        method: 'PATCH', headers: HEADERS, body: JSON.stringify({ status })
+                
+                let isUpdate = false;
+                if (id) {
+                    const existingRes = await fetch(`${SUPABASE_URL}/rest/v1/orders?select=*&id=eq.${id}`, { headers: HEADERS });
+                    const existing = await existingRes.json();
+                    isUpdate = existing && existing.length > 0;
+                }
+                
+                if (isUpdate) {
+                    const updateFields = { status };
+                    if ('ip_address' in order) updateFields.ip_address = order.ip_address;
+                    if ('device_type' in order) updateFields.device_type = order.device_type;
+                    if ('abandoned_at' in order) updateFields.abandoned_at = order.abandoned_at;
+                    if ('pixel_purchase_fired' in order) updateFields.pixel_purchase_fired = order.pixel_purchase_fired;
+                    if ('delivered_at' in order) updateFields.delivered_at = order.delivered_at;
+
+                    await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+                        method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields)
                     });
+                    return jsonResponse({ success: true, id });
                 } else {
-                    await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
+                    const insertResp = await fetch(`${SUPABASE_URL}/rest/v1/orders`, {
                         method: 'POST',
-                        headers: { ...HEADERS, 'Prefer': 'return=minimal' },
+                        headers: { ...HEADERS, 'Prefer': 'return=representation' },
                         body: JSON.stringify({
-                            order_id: id, date, items: JSON.stringify(items), total,
+                            date, items: JSON.stringify(items), total,
                             tip: order.tip || 0, discount: order.discount || 0,
                             status, paymentMethod,
                             customer_name: customer.name, customer_email: customer.email,
                             customer_phone: customer.phone,
                             customer_whatsapp: customer.whatsapp || customer.phone,
-                            customer_last4: customer.last4 || ''
+                            customer_last4: customer.last4 || '',
+                            ip_address: order.ip_address, device_type: order.device_type
                         })
                     });
+                    const insertedData = await insertResp.json();
+                    const newId = insertedData[0]?.id;
+                    return jsonResponse({ success: true, id: newId });
                 }
+            } catch (e) {
+                return jsonResponse({ error: e.message }, 500);
+            }
+        } else if (method === 'PATCH') {
+            try {
+                const updateFields = JSON.parse(bodyStr);
+                const id = url.searchParams.get('id');
+                const res = await fetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, {
+                    method: 'PATCH',
+                    headers: HEADERS,
+                    body: JSON.stringify(updateFields)
+                });
+                if (!res.ok) throw new Error(await res.text());
                 return jsonResponse({ success: true });
             } catch (e) {
                 return jsonResponse({ error: e.message }, 500);

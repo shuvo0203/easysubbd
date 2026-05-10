@@ -14,11 +14,10 @@ window.supabase = {
         update: (data) => ({
             eq: async (column, value) => {
                 try {
-                    const res = await originalFetch(`${SUPABASE_URL}/rest/v1/${table}?${column}=eq.${encodeURIComponent(value)}`, {
+                    const res = await window.fetch(`/api/${table}?${column}=${encodeURIComponent(value)}`, {
                         method: 'PATCH',
                         headers: {
-                            ...HEADERS,
-                            'Prefer': 'return=representation'
+                            'Content-Type': 'application/json'
                         },
                         body: JSON.stringify(data)
                     });
@@ -222,6 +221,15 @@ window.fetch = async function(url, options) {
                             const newId = insertedData[0]?.id;
                             return jsonResponse({ success: true, id: newId });
                         }
+                    } catch(e) {
+                        return jsonResponse({ error: e.message }, 500);
+                    }
+                } else if (method === 'PATCH') {
+                    try {
+                        const updateFields = JSON.parse(bodyStr);
+                        const id = url.searchParams ? url.searchParams.get('id') : new URL(url, window.location.origin).searchParams.get('id');
+                        await originalFetch(`${SUPABASE_URL}/rest/v1/orders?id=eq.${id}`, { method: 'PATCH', headers: HEADERS, body: JSON.stringify(updateFields) });
+                        return jsonResponse({ success: true });
                     } catch(e) {
                         return jsonResponse({ error: e.message }, 500);
                     }
