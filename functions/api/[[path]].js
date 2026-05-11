@@ -139,7 +139,10 @@ export async function onRequest(context) {
             } catch (e) {
                 return jsonResponse({ error: e.message }, 500);
             }
-         // /api/orders
+        }
+    }
+
+    // /api/orders
     if (path === '/orders') {
         if (method === 'GET') {
             const email = url.searchParams.get('email');
