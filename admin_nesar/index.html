@@ -21,15 +21,78 @@
     </script>
     <!-- End Meta Pixel Code -->
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap');
         body { font-family: 'Inter', sans-serif; }
+        .font-mono { font-family: 'JetBrains Mono', monospace; }
         
-        @keyframes slide-up {
-            from { transform: translateY(100%); opacity: 0; }
+        @keyframes slide-in {
+            from { transform: translateY(-20px); opacity: 0; }
             to { transform: translateY(0); opacity: 1; }
         }
-        .animate-slide-up {
-            animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        .animate-slide-in {
+            animation: slide-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Activity Panel Transitions */
+        #activity-log-panel {
+            transition: max-height 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            box-shadow: 0 10px 30px -10px rgba(0,0,0,0.5);
+        }
+        #activity-log-panel.open {
+            max-height: 60vh;
+            opacity: 1;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        /* Prevent reflow on entry */
+        .log-entry {
+            transition: all 0.2s ease-out;
+            transform-origin: top;
+        }
+        
+        /* Error pulse */
+        .dot-pulse-red {
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7);
+            animation: pulse-red 2s infinite;
+        }
+        @keyframes pulse-red {
+            0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            70% { transform: scale(1); box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); }
+            100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+        }
+
+        /* Terminal Blinking Cursor */
+        .terminal-cursor {
+            display: inline-block;
+            width: 8px;
+            height: 15px;
+            background: #00ff41;
+            margin-left: 4px;
+            animation: blink 1s step-end infinite;
+            vertical-align: middle;
+        }
+
+        /* Status Dot Blinking */
+        .status-dot-blink {
+            animation: status-blink 2s ease-in-out infinite;
+        }
+
+        @keyframes blink {
+            from, to { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes status-blink {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.4; transform: scale(0.85); }
         }
     </style>
 </head>
@@ -60,23 +123,53 @@
     </div>
 
     <!-- Dashboard -->
-    <div id="dashboard" class="hidden flex flex-col h-screen">
-        <!-- Fucking Status Bar -->
-        <div id="fucking-status" class="bg-black border-b-4 border-emerald-950 p-6 flex flex-col gap-3 font-mono text-sm text-zinc-300 shrink-0">
-            <div class="flex items-center justify-between text-lg font-black text-white">
-                <span class="text-emerald-500 uppercase tracking-widest flex items-center gap-2">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                    <span class="bg-emerald-950 text-emerald-400 px-3 py-1 rounded italic text-xl border-b-2 border-emerald-500">FUCKING STATUS</span>
-                </span>
-                <div class="flex items-center gap-6 text-xs uppercase tracking-widest">
-                    <span id="status-activity">IDLE</span>
-                    <span id="status-db" class="text-emerald-500">DB: SYNCED</span>
+    <div id="dashboard" class="hidden flex flex-col h-screen overflow-hidden font-mono">
+        <!-- Full Terminal Style Status Bar -->
+        <header class="bg-[#0d0d0d] border-b border-[#333333] shrink-0 z-50 relative">
+            <!-- Header Bar -->
+            <div id="status-bar-trigger" class="bg-[#141414] border-b border-[#2a2a2a] px-5 py-3 flex items-center justify-between cursor-pointer select-none">
+                <!-- Left: Status Indicator -->
+                <div class="flex items-center gap-3 w-1/4">
+                    <div id="status-dot" class="w-2.5 h-2.5 rounded-full bg-[#00ff41] shadow-[0_0_8px_#00ff41] status-dot-blink"></div>
+                    <span id="status-text-prefix" class="text-[11px] text-[#666666] tracking-tighter uppercase">IDLE</span>
+                </div>
+
+                <!-- Center: FUCKING STATUS Title -->
+                <div class="flex-1 flex justify-center">
+                    <h2 class="text-[22px] font-bold text-[#00ff41] tracking-[0.3em] uppercase drop-shadow-[0_0_12px_#00ff41] drop-shadow-[0_0_24px_#00ff41]">
+                        FUCKING STATUS
+                    </h2>
+                </div>
+
+                <!-- Right: Indicators -->
+                <div class="flex items-center justify-end gap-5 w-1/4">
+                    <div id="db-status-badge" class="px-2 py-0.5 bg-[#0a1a0a] border border-[#00ff41] rounded shadow-[0_0_5px_rgba(0,255,65,0.2)]">
+                        <span id="db-status-text" class="text-[11px] font-bold text-[#00ff41] tracking-widest uppercase">SYNCED</span>
+                    </div>
+
+                    <div id="error-count-badge" class="hidden items-center gap-2 px-3 py-1 bg-red-600 border border-red-500 rounded">
+                        <span id="error-count-text" class="text-[10px] font-black text-white">0</span>
+                    </div>
+
+                    <i data-lucide="chevron-down" id="activity-panel-chevron" class="w-4 h-4 text-[#444444] transition-transform duration-300"></i>
                 </div>
             </div>
-            <div id="status-technical" class="w-full bg-zinc-950 p-4 rounded-xl border border-zinc-800 text-zinc-400 break-all font-mono min-h-[4rem]">
-                TECHNICAL: READY
+
+            <!-- Activity Log Panel (Monospace Terminal) -->
+            <div id="activity-log-panel" class="bg-[#0d0d0d]">
+                <div class="flex items-center justify-between px-5 py-2 border-b border-[#111111]">
+                    <h3 class="text-[10px] font-bold uppercase tracking-[0.3em] text-[#333333]">
+                        LIVE ACTIVITY LOG
+                    </h3>
+                    <button onclick="logger.clearNonErrors()" class="text-[10px] font-bold text-[#444444] hover:text-[#666666] transition-colors uppercase tracking-[0.1em]">
+                        [ CLEAR_LOGS ]
+                    </button>
+                </div>
+                <div id="activity-log-entries" class="overflow-y-auto max-h-[40vh] py-2">
+                    <!-- Injected by JS -->
+                </div>
             </div>
-        </div>
+        </header>
 
         <div class="flex flex-1 overflow-hidden">
             <!-- Sidebar -->
@@ -94,38 +187,38 @@
                     </svg>
     <span class="text-xl font-black tracking-tighter flex items-center gap-1"><span class="text-blue-600">Easy</span><span class="text-white">Sub</span></span>
                 </h1>
-                <nav class="space-y-2 flex-grow">
-                    <button onclick="showSection('dashboard-main')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="layout-dashboard" class="w-5 h-5"></i> Dashboard
+                <nav class="space-y-1 flex-grow">
+                    <button onclick="showSection('dashboard-main')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <span class="font-bold text-sm">Dashboard</span>
                     </button>
-                    <button onclick="showSection('orders')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="shopping-cart" class="w-5 h-5"></i> Orders
+                    <button onclick="showSection('orders')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="shopping-cart" class="w-4 h-4"></i> <span class="font-bold text-sm">Orders</span>
                     </button>
-                    <button onclick="showSection('products')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="package" class="w-5 h-5"></i> Products
+                    <button onclick="showSection('products')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="package" class="w-4 h-4"></i> <span class="font-bold text-sm">Products</span>
                     </button>
-                    <button onclick="showSection('slider')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="image" class="w-5 h-5"></i> Slider
+                    <button onclick="showSection('slider')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="image" class="w-4 h-4"></i> <span class="font-bold text-sm">Slider</span>
                     </button>
-                    <button onclick="showSection('customers')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl">
-                        <i data-lucide="users" class="w-5 h-5"></i> Customers
+                    <button onclick="showSection('customers')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="users" class="w-4 h-4"></i> <span class="font-bold text-sm">Customers</span>
                     </button>
                     <div id="update-buttons-container" class="pt-4 mt-8 border-t border-zinc-800 space-y-2">
                         <button id="update-changes-btn" class="w-full flex items-center justify-center gap-3 p-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20">
-                            <i data-lucide="save" class="w-5 h-5"></i> Update
+                            <i data-lucide="save" class="w-4 h-4"></i> Update
                         </button>
                         <button id="refresh-data-btn" class="w-full flex items-center justify-center gap-3 p-4 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-xl font-black uppercase tracking-widest transition-all">
-                            <i data-lucide="refresh-cw" class="w-5 h-5"></i> Discard
+                            <i data-lucide="refresh-cw" class="w-4 h-4"></i> Discard
                         </button>
                     </div>
                 </nav>
-                <button onclick="logoutAdmin()" class="w-full flex items-center gap-3 p-4 bg-red-950/30 hover:bg-red-900/40 text-red-400 rounded-xl font-bold transition-colors">
-                    <i data-lucide="log-out" class="w-5 h-5"></i> Logout
+                <button onclick="logoutAdmin()" class="w-full flex items-center gap-3 p-3 bg-red-950/20 hover:bg-red-900/30 text-red-500 rounded-xl font-bold transition-all mt-4">
+                    <i data-lucide="log-out" class="w-4 h-4"></i> <span class="text-sm">Logout</span>
                 </button>
             </aside>
 
             <!-- Main -->
-            <main class="flex-1 p-8 overflow-y-auto h-[calc(100vh-32px)]">
+            <main class="flex-1 p-8 overflow-y-auto">
 
             <div id="section-dashboard-main" class="dashboard-section hidden">
                 <h2 class="text-2xl font-bold mb-8">Dashboard Overview</h2>

@@ -514,6 +514,52 @@ app.get('/api/orders', async (req, res) => {
   }
 });
 
+// Logs & Activity Tracking
+app.get('/api/logs', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('system_logs')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    
+    if (error) {
+      // Check for 'relation does not exist' error (Postgres 42P01)
+      if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+        return res.json([]); 
+      }
+      throw error;
+    }
+    res.json(data || []);
+  } catch (error) {
+    console.error('Fetch logs error:', error);
+    res.status(500).json({ error: error.message || 'Unknown error while fetching logs' });
+  }
+});
+
+app.post('/api/logs', async (req, res) => {
+  const { type, title, message, detail, metadata } = req.body;
+  try {
+    const { error } = await supabase.from('system_logs').insert({
+      type: type || 'info',
+      title: title || 'Log Entry',
+      message: message || '',
+      detail: detail || '',
+      metadata: metadata || {},
+      created_at: new Date().toISOString()
+    });
+
+    if (error) {
+      console.warn('DB Log failed (table might not exist):', error.message);
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Log API Error:', error);
+    res.json({ success: false, error: error.message });
+  }
+});
+
 // Helper to serve HTML
 function serveHtml(res, fileName) {
   const filePath = path.join(__dirname, fileName);

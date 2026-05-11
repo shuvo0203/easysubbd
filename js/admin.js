@@ -29,18 +29,21 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
     const formData = new FormData();
     formData.append('file', file);
 
-    updateFuckingStatus('UPLOADING_IMAGE', 'SYNCED', 'Cloudflare: Starting upload...');
+    logger.log('UPLOAD_INIT', `Preparing image upload (${fileSize})...`, 'blue', 'IMAGE_UPLOAD');
 
     return new Promise((resolve, reject) => {
         const xhr = new XMLHttpRequest();
-        // Use local proxy/function to avoid CORS/Network errors
         xhr.open('POST', '/api/upload-image');
 
         xhr.upload.onprogress = (e) => {
             if (e.lengthComputable) {
                 const percent = Math.round((e.loaded / e.total) * 100);
                 statusEl.innerHTML = `<span class="text-blue-400">Uploading... ${percent}% (${fileSize})</span>`;
-                updateFuckingStatus('UPLOADING_IMAGE', 'SYNCED', `Cloudflare: Progress ${percent}%`);
+                // Don't flood the log with every percent?
+                // Maybe once every 25%
+                if (percent % 25 === 0) {
+                    logger.log('UPLOAD_PROGRESS', `Cloudflare: ${percent}% of ${fileSize} uploaded.`, 'blue', 'IMAGE_UPLOAD');
+                }
             }
         };
 
@@ -52,7 +55,10 @@ async function uploadToCloudflare(file, statusEl, urlInputEl, previewElId) {
                     urlInputEl.value = imageUrl;
                     urlInputEl.setAttribute('data-size', fileSize);
                     
-                    // Show Preview
+                    logger.log('UPLOAD_COMPLETED', 'Image successfully hosted on Supabase Storage.', 'green', 'IMAGE_UPLOAD');
+                    logger.log('ACTION_DETAIL', `Filename: ${file.name} | Size: ${fileSize}`, 'blue');
+                    
+                    // ... preview logic ...
                     if (previewElId) {
                         const previewEl = document.getElementById(previewElId);
                         if (previewEl) {
@@ -109,19 +115,333 @@ window.removeSliderImage = function() {
     updateFuckingStatus('IMAGE_REMOVED', 'SYNCED', 'Slider image URL cleared locally.');
 };
 
+// Activity Logger System
+class ActivityLogger {
+    constructor() {
+        this.entries = [];
+        this.maxEntries = 50;
+        this.errorCount = 0;
+        this.isPanelOpen = false;
+        
+        // Map elements
+        this.elements = {
+            entries: document.getElementById('activity-log-entries'),
+            dot: document.getElementById('status-dot'),
+            text: document.getElementById('status-text-prefix'), // Mapping to the left text
+            dbBadge: document.getElementById('db-status-badge'),
+            dbDot: document.getElementById('db-status-dot'),
+            dbText: document.getElementById('db-status-text'),
+            errBadge: document.getElementById('error-count-badge'),
+            errText: document.getElementById('error-count-text'),
+            panel: document.getElementById('activity-log-panel'),
+            chevron: document.getElementById('activity-panel-chevron'),
+            trigger: document.getElementById('status-bar-trigger')
+        };
+
+        this.init();
+    }
+
+    init() {
+        if (this.elements.trigger) {
+            this.elements.trigger.onclick = () => this.togglePanel();
+        }
+        this.updateUI();
+    }
+
+    togglePanel() {
+        this.isPanelOpen = !this.isPanelOpen;
+        if (this.elements.panel) {
+            this.elements.panel.classList.toggle('open', this.isPanelOpen);
+        }
+        if (this.elements.chevron) {
+            this.elements.chevron.style.transform = this.isPanelOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+        }
+    }
+
+    log(title, detail = '', type = 'blue', tag = null) {
+        // Fix 4: Auto-resolve logic
+        // If we are logging a success (green) or info (blue) that resolves a previous tag
+        if ((type === 'green' || type === 'success') && tag) {
+            const existingError = this.entries.find(e => e.tag === tag && (e.type === 'red' || e.type === 'error'));
+            if (existingError) {
+                existingError.type = 'green';
+                existingError.title = `[RESOLVED] ${existingError.title}`;
+                existingError.detail = `${existingError.detail} → Resolved ✓`;
+                
+                // Decrement error count if it was an error
+                this.errorCount = Math.max(0, this.errorCount - 1);
+                
+                this.updateUI();
+                this.scheduleAutoDismiss(existingError);
+                return existingError.id;
+            }
+        }
+
+        const entryId = Date.now() + Math.random();
+        const entry = {
+            id: entryId,
+            tag: tag, // Fix 4: track specific error types
+            timestamp: new Date().toLocaleTimeString('en-GB', { hour12: false }),
+            title: title.toUpperCase(),
+            detail,
+            type: type.toLowerCase(), // blue, green, red, yellow
+            dismissed: false
+        };
+
+        this.entries.unshift(entry);
+        if (this.entries.length > this.maxEntries) {
+            this.entries.pop();
+        }
+
+        if (type === 'red' || type === 'error') {
+            this.errorCount++;
+        }
+
+        this.updateUI();
+        this.scheduleAutoDismiss(entry);
+        return entryId;
+    }
+
+    scheduleAutoDismiss(entry) {
+        let timeout = 0;
+        // Fix 3: Updated persistence rules
+        if (entry.type === 'green' || entry.type === 'success') timeout = 30000; // 30 sec
+        if (entry.type === 'blue' || entry.type === 'info') timeout = 15000; // 15 sec
+
+        // Red and Yellow never auto-dismiss (timeout remains 0)
+
+        if (timeout > 0) {
+            if (entry.autoDismissTimeout) clearTimeout(entry.autoDismissTimeout);
+            entry.autoDismissTimeout = setTimeout(() => {
+                this.dismiss(entry.id, true);
+            }, timeout);
+        }
+    }
+
+    dismiss(id, auto = false) {
+        const index = this.entries.findIndex(e => e.id === id);
+        if (index === -1) return;
+
+        const entry = this.entries[index];
+        if ((entry.type === 'red' || entry.type === 'error') && auto) return;
+        
+        if (entry.type === 'red' || entry.type === 'error') {
+            this.errorCount = Math.max(0, this.errorCount - 1);
+        }
+
+        this.entries.splice(index, 1);
+        this.updateUI();
+    }
+
+    clearNonErrors() {
+        this.entries = this.entries.filter(e => e.type === 'red' || e.type === 'error' || e.type === 'yellow' || e.type === 'warning');
+        this.updateUI();
+    }
+
+    updateUI() {
+        if (!this.elements.entries) return;
+
+        // Update Top Bar
+        const latest = this.entries[0];
+        if (latest) {
+            this.elements.text.textContent = latest.title;
+            this.elements.text.style.color = '#666666';
+            this.elements.dot.className = `w-2.5 h-2.5 rounded-full status-dot-blink transition-all duration-500 ${this.getDotClass(latest.type)}`;
+        } else {
+            this.elements.text.textContent = 'IDLE';
+            this.elements.text.style.color = '#666666';
+            this.elements.dot.className = 'w-2.5 h-2.5 rounded-full bg-[#00ff41] shadow-[0_0_8px_#00ff41] status-dot-blink';
+        }
+
+        // Update Error Badge
+        if (this.errorCount > 0) {
+            this.elements.errBadge.classList.remove('hidden');
+            this.elements.errBadge.classList.add('flex');
+            this.elements.errText.textContent = this.errorCount;
+            this.elements.dot.classList.add('dot-pulse-red');
+        } else {
+            this.elements.errBadge.classList.add('hidden');
+            this.elements.errBadge.classList.remove('flex');
+            this.elements.dot.classList.remove('dot-pulse-red');
+        }
+
+        // Render Entries
+        const entryHtml = this.entries.map(e => `
+            <div class="log-entry relative border-l-[3px] ${this.getBorderColor(e.type)} px-5 py-2 border-b border-[#111111] animate-slide-in">
+                <div class="flex justify-between items-center mb-1">
+                    <div class="flex items-center gap-3">
+                        <span class="text-[11px] text-[#444444] font-mono">${e.timestamp}</span>
+                        <span class="font-bold tracking-tight text-[13px] font-mono ${this.getTitleColor(e.type)}">${e.title}</span>
+                    </div>
+                    ${(e.type === 'red' || e.type === 'error' || e.type === 'yellow' || e.type === 'warning') ? `
+                        <button onclick="logger.dismiss(${e.id})" class="text-[10px] font-bold text-[#444444] hover:text-[#ff3333] transition-colors uppercase tracking-widest cursor-pointer opacity-50 hover:opacity-100">[ DISMISS ]</button>
+                    ` : ''}
+                </div>
+                <div class="text-[#666666] text-[11px] font-mono leading-relaxed pl-1">
+                    ${e.detail}
+                </div>
+            </div>
+        `).join('');
+
+        const cursorHtml = `<div class="px-5 py-2 text-[#00ff41] font-mono text-[13px] flex items-center">
+            <span class="mr-2">_</span>
+            <div class="terminal-cursor"></div>
+        </div>`;
+
+        this.elements.entries.innerHTML = entryHtml + cursorHtml;
+
+        if (window.lucide) lucide.createIcons();
+    }
+
+    getDotClass(type) {
+        switch (type) {
+            case 'green': case 'success': return 'bg-[#00ff41] shadow-[0_0_8px_#00ff41]';
+            case 'red': case 'error': return 'bg-[#ff3333] shadow-[0_0_8px_#ff3333]';
+            case 'yellow': case 'warning': return 'bg-[#ffaa00] shadow-[0_0_8px_#ffaa00]';
+            case 'blue': case 'info': return 'bg-[#4444ff] shadow-[0_0_8px_#4444ff]';
+            default: return 'bg-[#666666]';
+        }
+    }
+
+    getBorderColor(type) {
+        switch (type) {
+            case 'green': case 'success': return 'border-[#00ff41]';
+            case 'red': case 'error': return 'border-[#ff3333]';
+            case 'yellow': case 'warning': return 'border-[#ffaa00]';
+            case 'blue': case 'info': return 'border-[#4444ff]';
+            default: return 'border-[#333333]';
+        }
+    }
+
+    getTitleColor(type) {
+        switch (type) {
+            case 'green': case 'success': return 'text-[#00ff41]';
+            case 'red': case 'error': return 'text-[#ff3333]';
+            case 'yellow': case 'warning': return 'text-[#ffaa00]';
+            case 'blue': case 'info': return 'text-[#4444ff]';
+            default: return 'text-[#666666]';
+        }
+    }
+
+    setDBStatus(status) {
+        if (!this.elements.dbText) return;
+        this.elements.dbText.textContent = status;
+        
+        const isError = status === 'ERROR';
+        const isSyncing = status === 'SYNCING';
+
+        if (this.elements.dbBadge) {
+            this.elements.dbBadge.className = `flex items-center gap-1.5 px-2.5 py-1 rounded-md ${
+                isError ? 'bg-red-500/10 border border-red-500/20' : 
+                isSyncing ? 'bg-yellow-500/10 border border-yellow-500/20' : 
+                'bg-emerald-500/10 border border-emerald-500/20'
+            }`;
+        }
+        
+        if (this.elements.dbText) {
+            this.elements.dbText.className = `text-[10px] font-black tracking-widest ${
+                isError ? 'text-red-500' : isSyncing ? 'text-yellow-500' : 'text-emerald-500'
+            }`;
+        }
+        
+        if (this.elements.dbDot) {
+            this.elements.dbDot.className = `w-1.5 h-1.5 rounded-full ${
+                isError ? 'bg-red-500 animate-pulse' : isSyncing ? 'bg-yellow-500 animate-spin' : 'bg-emerald-500'
+            }`;
+        }
+    }
+}
+
+let logger;
+
 function updateFuckingStatus(activity, dbState = 'SYNCED', tech = 'READY', isError = false) {
-    const actEl = document.getElementById('status-activity');
-    const dbEl = document.getElementById('status-db');
-    const techEl = document.getElementById('status-technical');
-    if (actEl) actEl.textContent = activity;
-    if (dbEl) {
-        dbEl.textContent = 'DB: ' + dbState;
-        dbEl.className = isError ? 'text-red-500' : 'text-emerald-500';
+    if (!logger) return;
+    const type = isError ? 'red' : (activity === 'IDLE' ? 'green' : 'blue');
+    logger.log(activity, tech, type);
+    logger.setDBStatus(dbState);
+}
+
+let isRealtimeActive = false;
+let lastPolledLogId = null;
+
+function subscribeToCustomerErrors() {
+    if (!sb) {
+        console.warn('Supabase not fully initialized. Skipping realtime error monitoring.');
+        return;
     }
-    if (techEl) {
-        techEl.textContent = tech;
-        techEl.className = isError ? 'w-full bg-red-950/30 p-2 rounded border border-red-500/50 text-red-200 break-all font-mono' : 'w-full bg-zinc-900 p-2 rounded border border-zinc-800 text-zinc-300 break-all font-mono';
+
+    console.log('[Realtime] Subscribing to system logs...');
+    const channel = sb.channel('admin-monitoring')
+        .on('postgres_changes', { 
+            event: 'INSERT', 
+            table: 'system_logs', 
+            schema: 'public' 
+        }, (payload) => {
+            handleIncomingLog(payload.new);
+        })
+        .subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+                isRealtimeActive = true;
+                console.log('[Realtime] Successfully subscribed to live logs.');
+            } else if (status === 'CHANNEL_ERROR') {
+                isRealtimeActive = false;
+                console.warn('[Realtime] Channel error. Falling back to Polling Mode...');
+                startLogPolling();
+            }
+        });
+}
+
+function handleIncomingLog(data) {
+    if (!data) return;
+    
+    // Prevent duplicates if both polling and realtime are active temporarily
+    if (lastPolledLogId === data.id) return;
+    lastPolledLogId = data.id;
+
+    if (data.type === 'customer_error') {
+        logger.log('CUSTOMER ERROR DETECTED', data.detail || data.title, 'red', data.title);
+    } else if (data.type === 'info') {
+        // Resolve previous errors if successful info arrives
+        logger.log('CUSTOMER ACTIVITY SUCCESS', data.detail || data.title, 'green', data.title.replace('Failed', '').trim());
     }
+}
+
+function startLogPolling() {
+    if (window.logPollingInterval) return;
+    
+    console.log('[Logs] Initializing Polling Fallback (10s intervals)...');
+    logger.log('POLLING MODE', 'Realtime is disabled. Falling back to API polling.', 'blue');
+    
+    window.logPollingInterval = setInterval(async () => {
+        // Stop polling if realtime has recovered
+        if (isRealtimeActive) {
+            console.log('[Logs] Realtime recovered. Stopping polling.');
+            clearInterval(window.logPollingInterval);
+            window.logPollingInterval = null;
+            return;
+        }
+        
+        try {
+            const apiPath = window.location.origin + '/api/logs';
+            const res = await fetch(apiPath);
+            if (res.ok) {
+                const logs = await res.json();
+                if (logs && logs.length > 0) {
+                    // Just look at the most recent one we haven't seen
+                    const newest = logs[0];
+                    if (newest.id !== lastPolledLogId) {
+                        handleIncomingLog(newest);
+                    }
+                }
+            }
+        } catch (e) {
+            // "Failed to fetch" usually means network is down or server is restarting.
+            // We silence this to avoid flooding the console/log with transient errors.
+            if (e.name !== 'TypeError' && !e.message.includes('fetch')) {
+                console.error('Polling error:', e);
+            }
+        }
+    }, 10000); 
 }
 
 // Admin Dashboard Logic
@@ -194,10 +514,12 @@ let topPicksSortable = null;
 let allProductsSortable = null;
 
 async function initAdminApp() {
+    logger = new ActivityLogger();
     setupAdminEventListeners();
     await checkAdminAuth();
     
-    // Continue with data init
+    // Subscribe to customer errors if possible
+    subscribeToCustomerErrors();
 
     document.body.addEventListener('input', (e) => {
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') {
@@ -909,11 +1231,12 @@ async function saveAllProductsToServer() {
     const originalText = updateBtn.innerHTML;
     updateBtn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Saving...';
     
-    updateFuckingStatus('UPDATING', 'WRITING', 'SYNCING... Products: ' + LOCAL_PRODUCTS.length + ', Sliders: ' + LOCAL_SLIDER_IMAGES.length);
+    logger.log('SYNC_INITIATED', 'Preparing to commit all local changes to Supabase...', 'blue', 'SYNC_PRODUCTS');
+    logger.setDBStatus('SYNCING');
 
     try {
         // 1. Save Products
-        // Map to format suitable for DB (stringifying variants)
+        logger.log('SYNC_STEP', `Converting ${LOCAL_PRODUCTS.length} product payloads...`, 'blue', 'SYNC_PRODUCTS');
         const productData = LOCAL_PRODUCTS.map(p => ({
             id: p.id,
             slug: p.slug,
@@ -927,39 +1250,35 @@ async function saveAllProductsToServer() {
             variants: JSON.stringify({ isContainer: true, variants: p.variants || [], category: p.category, section: p.section || 'all_products', order_index: p.order_index || 0, imageSize: p.imageSize || '' })
         }));
 
+        logger.log('SYNC_STEP', 'Uploading products to Supabase...', 'blue', 'SYNC_PRODUCTS');
         const { error: prodError } = await sb.from('products').upsert(productData);
         if (prodError) throw prodError;
 
-        // Cleanup: Ideally we should delete products not in our local list if they were deleted
-        // but for now we trust the merchant. If they deleted something, we might need a separate delete command.
-        // For simplicity in this demo, we assume upserting the full list is the goal.
-
         // 2. Save Sliders
-        const sliderData = LOCAL_SLIDER_IMAGES.map(s => ({
-            url: s.url
-            // id is auto-generated in Supabase usually if it's a serial
-        }));
-        
-        // Delete existing slider images and re-insert
-        // Note: DELETE policy must allow this
+        logger.log('SYNC_STEP', 'Cleaning up old slider images configuration...', 'blue', 'SYNC_PRODUCTS');
         const { error: delSliderError } = await sb.from('slider_images').delete().neq('id', -1);
         if (delSliderError) throw delSliderError;
 
-        if (sliderData.length > 0) {
+        if (LOCAL_SLIDER_IMAGES.length > 0) {
+            logger.log('SYNC_STEP', `Inserting ${LOCAL_SLIDER_IMAGES.length} slider items...`, 'blue', 'SYNC_PRODUCTS');
+            const sliderData = LOCAL_SLIDER_IMAGES.map(s => ({ url: s.url }));
             const { error: sliderError } = await sb.from('slider_images').insert(sliderData);
             if (sliderError) throw sliderError;
         }
+
+        logger.log('SYNC_COMPLETED', 'All local changes successfully persisted to Supabase.', 'green', 'SYNC_PRODUCTS');
+        logger.setDBStatus('SYNCED');
         
         await initAdminData();
         renderAdminProducts();
         renderAdminSlider();
-        updateFuckingStatus('IDLE', 'SYNCED', 'UPDATE COMPLETE: Database in sync with local changes.');
-        alert('All changes have been successfully saved to the database!');
+        showToast('All changes have been successfully saved!', 'success');
         
     } catch (e) {
         console.error('Failed to sync products/sliders to API:', e);
-        updateFuckingStatus('IDLE', 'ERROR', 'UPDATE FAILED: ' + e.message, true);
-        alert('Update failed: ' + e.message);
+        logger.log('SYNC_FAILED', `Synchronization error: ${e.message}`, 'red', 'SYNC_PRODUCTS');
+        logger.setDBStatus('ERROR');
+        showToast('Update failed: ' + e.message, 'error');
     } finally {
         updateBtn.innerHTML = originalText;
         if(window.lucide) lucide.createIcons();
@@ -1320,13 +1639,17 @@ async function handleManualOrderSubmit(e) {
         manual_entry: true
     };
 
-    updateFuckingStatus('SYNC_DB', 'WRITING', `SAVING MANUAL ORDER: ${orderData.customer_name} (Tk ${total})`);
+    logger.log('ACTION_INIT', `SAVING MANUAL ORDER: ${orderData.customer_name} (Tk ${total})`, 'blue');
+    logger.setDBStatus('SYNCING');
 
     try {
         const { data, error } = await sb.from('orders').insert(orderData).select();
         if (error) throw error;
 
-        updateFuckingStatus('IDLE', 'SYNCED', 'Manual Order Saved Successfully.');
+        logger.log('ORDER_CREATED', `Order #${data[0].id} created for ${orderData.customer_name}`, 'green');
+        logger.log('ACTION_DETAIL', `DB updated ✓ | Total: Tk ${total} | Items: ${currentManualOrderItems.length}`, 'blue');
+        logger.setDBStatus('SYNCED');
+
         showToast('Order created successfully ✓');
         
         closeAddOrderModal();
@@ -1489,7 +1812,8 @@ async function updateOrderStatus(orderId, newStatus) {
     };
     
     const orderIdShort = orderId.toString().slice(-6);
-    updateFuckingStatus('SYNC_DB', 'SYNCING', `Order #${orderIdShort} → ${newStatus.toUpperCase()}`);
+    logger.log('STATUS_UPDATE', `Order #${orderIdShort} → ${newStatus.toUpperCase()}`, 'blue');
+    logger.setDBStatus('SYNCING');
 
     try {
         const { data, error } = await sb.from('orders').update(updatePayload).eq('id', orderId);
@@ -1498,8 +1822,10 @@ async function updateOrderStatus(orderId, newStatus) {
         // Update local state
         ORDERS[orderIndex].status = newStatus;
         
-        // Success notification in status bar
-        updateFuckingStatus('IDLE', 'SYNCED', `DB: SYNCED - #${orderIdShort} is ${newStatus.toUpperCase()}`);
+        logger.log('STATUS_UPDATED', `Order #${orderIdShort} is now ${newStatus.toUpperCase()}`, 'green');
+        logger.log('ACTION_DETAIL', `Customer: ${currentOrder.customer.name} | Status changed successfully.`, 'blue');
+        logger.setDBStatus('SYNCED');
+
         showToast(`Order status updated to ${newStatus} ✓`);
 
         // Handle WhatsApp Notification if CONFIRMED

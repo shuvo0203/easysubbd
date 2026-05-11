@@ -135,6 +135,53 @@ let isSignUp = false;
 // --- DOM Elements ---
 let heroSlider, sliderDots, productGrid, topPicksGrid, faqContainer, cartItemsContainer, cartCountElements, cartTotalElement, checkoutItemsContainer, checkoutTotalElement, orderListContainer;
 
+async function reportSystemError(title, detail = '', metadata = {}) {
+    try {
+        await fetch('/api/logs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                type: 'customer_error',
+                title,
+                message: title,
+                detail,
+                metadata: {
+                    ...metadata,
+                    url: window.location.href,
+                    timestamp: new Date().toISOString()
+                }
+            })
+        });
+    } catch (e) {
+        console.warn('Logging failed:', e);
+    }
+}
+
+// Intercept fetch for global API error monitoring
+(function() {
+    const originalFetch = window.fetch;
+    window.fetch = async function(...args) {
+        const response = await originalFetch(...args);
+        if (args[0].toString().includes('/api/') && !response.ok && !args[0].toString().includes('/api/logs')) {
+            const url = args[0].toString();
+            const status = response.status;
+            if (typeof reportSystemError === 'function') {
+                reportSystemError(`API Error: ${status}`, `Endpoint: ${url}`, { status, url });
+            }
+        }
+        return response;
+    };
+})();
+
+// Global Error Handler
+window.addEventListener('error', (event) => {
+    reportSystemError('Browser Runtime Error', event.message, { stack: event.error?.stack });
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+    reportSystemError('Unhandled Promise Rejection', event.reason?.message || String(event.reason));
+});
+
 // --- Initialization ---
 document.addEventListener('DOMContentLoaded', initApp);
 
@@ -1613,6 +1660,7 @@ async function handleCheckout(e) {
     const password = passwordEl ? passwordEl.value : '';
     
     if (!name || !selectedPaymentMethod) {
+        if (!selectedPaymentMethod) reportSystemError('Payment Method Not Selected', 'User tried to checkout without selecting a payment method.');
         showToast('Please fill in your name and select a payment method.', 'error');
         return;
     }
@@ -1770,6 +1818,7 @@ async function handleCheckout(e) {
         
         if (!response.ok) {
             const errorData = await response.json().catch(()=>({}));
+            reportSystemError('Order Creation Failed', errorData.error || 'API returned non-ok status', { order: newOrder });
             throw new Error(errorData.error || 'Failed to sync order to server');
         }
 
@@ -1921,6 +1970,9 @@ async function handleAuth(e) {
             
             if (!res.ok) {
                 const errData = await res.json();
+                if (errData.error === 'Incorrect password') {
+                    reportSystemError('Login Failed: Wrong Password', `Phone: ${identifier}`);
+                }
                 if (errData.error === 'No password set. Please sign up to set a password.') {
                     showToast(errData.error, 'error');
                     toggleAuthMode();
