@@ -178,16 +178,17 @@ function setupNewsletter() {
     if (!btn || !input) return;
 
     btn.addEventListener('click', async () => {
-        const email = input.value.trim();
-        if (!email) {
-            showToast('Please enter your email', 'error');
+        const phone = input.value.trim();
+        if (!phone) {
+            showToast('Please enter your WhatsApp Number', 'error');
             return;
         }
 
         try {
             const newUser = { 
                 name: 'Newsletter', 
-                email: email, 
+                email: null,
+                phone: phone, 
                 password: 'newsletter_user_' + Math.random().toString(36).substr(2, 5) 
             };
             
@@ -1629,13 +1630,8 @@ async function handleCheckout(e) {
         return;
     }
 
-    let phone = '';
-    let email = '';
-    if (contact.includes('@')) {
-        email = contact;
-    } else {
-        phone = contact;
-    }
+    let phone = contact;
+    let email = null;
 
     if (createAccount && !password) {
         showToast('Please set a password for your new account.', 'error');
@@ -1673,7 +1669,7 @@ async function handleCheckout(e) {
         const usersRes = await fetch('/api/users');
         if (usersRes.ok) {
             const users = await usersRes.json();
-            const existingUser = users.find(u => (email && u.email === email) || (phone && u.phone === phone));
+            const existingUser = users.find(u => phone && u.phone === phone);
             
             if (existingUser) {
                 if (createAccount && existingUser.password) {
@@ -1898,8 +1894,8 @@ async function handleAuth(e) {
     const password = passwordEl ? passwordEl.value : '';
     const name = nameEl ? nameEl.value : '';
 
-    let email = identifier.includes('@') ? identifier : null;
-    let phone = !identifier.includes('@') ? identifier : null;
+    let phone = identifier;
+    let email = null;
 
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -2067,9 +2063,9 @@ async function renderAccountOrders() {
 
     // Try to fetch fresh orders from API for current user only
     try {
-        const emailParam = currentUser.email || currentUser.phone;
-        if (emailParam) {
-            const res = await fetch(`/api/orders?email=${encodeURIComponent(emailParam)}`);
+        const phoneParam = currentUser.phone;
+        if (phoneParam) {
+            const res = await fetch(`/api/orders?phone=${encodeURIComponent(phoneParam)}`);
             if (res.ok) {
                 const data = await res.json();
                 if (Array.isArray(data)) {
@@ -2120,15 +2116,13 @@ function handleAccountEdit(e) {
     if (!currentUser) return;
 
     const newName = document.getElementById('edit-account-name').value;
-    const newEmail = document.getElementById('edit-account-email').value;
     const newPhone = document.getElementById('edit-account-phone').value;
     const newPassword = document.getElementById('edit-account-password').value;
 
     // Update user in users array
-    const userIndex = users.findIndex(u => u.email === currentUser.email);
+    const userIndex = users.findIndex(u => u.phone === currentUser.phone);
     if (userIndex !== -1) {
         users[userIndex].name = newName;
-        users[userIndex].email = newEmail;
         users[userIndex].phone = newPhone;
         if (newPassword) {
             users[userIndex].password = newPassword;
@@ -2138,6 +2132,13 @@ function handleAccountEdit(e) {
         // Update current user
         currentUser = users[userIndex];
         localStorage.setItem('easysub_current_user', JSON.stringify(currentUser));
+        
+        // Sync with API
+        fetch('/api/users', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: currentUser.id, phone: currentUser.phone, name: newName, password: newPassword })
+        });
         
         updateAuthUI();
         openAccount(); // Refresh modal data
@@ -2467,10 +2468,8 @@ document.addEventListener('blur', function(e) {
     if (e.target && e.target.id === 'customer-contact') {
         const val = e.target.value.trim();
         if (val && typeof fbq !== 'undefined') {
-            const isEmail = val.includes('@');
             fbq('init', '338839607484397257', {
-               em: isEmail ? val : undefined,
-               ph: !isEmail ? val : undefined
+               ph: val
             });
             fbq('track', 'AddPaymentInfo');
             
@@ -2502,10 +2501,7 @@ function checkAbandonedCheckouts() {
 async function fireAbandonedCheckout(candidate) {
     if (window.orderPlacedSuccessfully) return;
     try {
-        let phone = '';
-        let email = '';
-        if (candidate.contact.includes('@')) email = candidate.contact;
-        else phone = candidate.contact;
+        let phone = candidate.contact;
 
         const newOrder = {
             date: new Date(candidate.time).toISOString(),
@@ -2517,7 +2513,7 @@ async function fireAbandonedCheckout(candidate) {
             customer: {
                 name: 'Abandoned',
                 phone: phone,
-                email: email
+                email: null
             }
         };
 
@@ -2529,7 +2525,6 @@ async function fireAbandonedCheckout(candidate) {
 
         if (typeof fbq !== 'undefined') {
             fbq('trackCustom', 'AbandonedCheckout', {
-                em: email || undefined,
                 ph: phone || undefined
             });
         }

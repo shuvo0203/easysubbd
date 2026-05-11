@@ -1111,26 +1111,19 @@ window.closeAddCustomerModal = function() {
 async function handleManualCustomerSubmit(e) {
     e.preventDefault();
     const name = document.getElementById('manual-cus-name').value;
-    const email = document.getElementById('manual-cus-email').value;
     const phone = document.getElementById('manual-cus-phone').value;
 
-    if (!email && !phone) {
-        alert('At least one of Email or Phone is required.');
+    if (!phone) {
+        alert('WhatsApp Number is required.');
         return;
     }
 
-    updateFuckingStatus('SYNC_DB', 'WRITING', `Checking customer existence: ${email || phone}`);
+    updateFuckingStatus('SYNC_DB', 'WRITING', `Checking customer existence: ${phone}`);
 
     try {
         // Check if exists
         let query = sb.from('users').select('*');
-        if (email && phone) {
-            query = query.or(`email.eq.${email},phone.eq.${phone}`);
-        } else if (email) {
-            query = query.eq('email', email);
-        } else {
-            query = query.eq('phone', phone);
-        }
+        query = query.eq('phone', phone);
 
         const { data: existingUsers, error: fetchError } = await query;
         if (fetchError) throw fetchError;
@@ -1145,8 +1138,8 @@ async function handleManualCustomerSubmit(e) {
             updateFuckingStatus('SYNC_DB', 'WRITING', 'Creating new user row...');
             const { data: newUser, error: insertError } = await sb.from('users').insert({
                 name,
-                email: email || null,
-                phone: phone || null,
+                email: null,
+                phone: phone,
                 password: null,
                 created_at: new Date().toISOString()
             }).select();
@@ -1159,7 +1152,7 @@ async function handleManualCustomerSubmit(e) {
         // Close this modal and open add order modal
         closeAddCustomerModal();
         await refreshAdminData();
-        openManualOrderForCustomer(userToUse.email, userToUse.phone, userToUse.name, userToUse.id);
+        openManualOrderForCustomer(null, userToUse.phone, userToUse.name, userToUse.id);
 
     } catch (err) {
         console.error('Customer entry failed:', err);
@@ -1176,7 +1169,6 @@ window.openManualOrderForCustomer = function(email, phone, name, userId = null) 
     currentManualOrderItems = [];
     
     document.getElementById('order-cus-name').textContent = name;
-    document.getElementById('order-cus-email').textContent = email || 'N/A';
     document.getElementById('order-cus-phone').textContent = phone || 'N/A';
     
     document.getElementById('add-order-form').reset();
@@ -1316,7 +1308,7 @@ async function handleManualOrderSubmit(e) {
 
     const orderData = {
         customer_name: currentManualOrderCustomer.name,
-        customer_email: currentManualOrderCustomer.email || null,
+        customer_email: null,
         customer_phone: currentManualOrderCustomer.phone || null,
         items: JSON.stringify(currentManualOrderItems),
         total: total,
@@ -1424,13 +1416,9 @@ function renderAdminOrders() {
                         <i data-lucide="user" class="w-3 h-3"></i>
                         Contact Information (Click to copy)
                     </div>
-                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div onclick="copyToClipboard('${order.customer.email}', 'Email copied!')" class="cursor-pointer group">
-                            <p class="text-zinc-600 text-[10px] font-bold uppercase mb-1">Email</p>
-                            <p class="text-zinc-300 font-medium group-hover:text-primary transition-colors truncate">${order.customer.email || 'No email'}</p>
-                        </div>
-                        <div onclick="copyToClipboard('${phone}', 'Phone copied!')" class="cursor-pointer group md:text-right">
-                            <p class="text-zinc-600 text-[10px] font-bold uppercase mb-1">Phone/WhatsApp</p>
+                    <div class="grid grid-cols-1 gap-4">
+                        <div onclick="copyToClipboard('${phone}', 'WhatsApp copied!')" class="cursor-pointer group">
+                            <p class="text-zinc-600 text-[10px] font-bold uppercase mb-1">WhatsApp</p>
                             <p class="text-zinc-300 font-medium group-hover:text-primary transition-colors">${phone}</p>
                         </div>
                     </div>
@@ -1540,7 +1528,7 @@ async function updateOrderStatus(orderId, newStatus) {
         } else if (currentAdminSection === 'customers') {
             renderAdminCustomers();
             if (document.getElementById('user-profile-modal') && !document.getElementById('user-profile-modal').classList.contains('hidden')) {
-                openUserProfile(currentOrder.customer.email || currentOrder.customer.phone);
+                openUserProfile(currentOrder.customer.phone);
             }
         }
 
@@ -1566,7 +1554,7 @@ function renderAdminCustomers() {
 
     // Initialize map with all registered users
     USERS.forEach(u => {
-        const key = u.email || u.phone;
+        const key = u.phone;
         if (key) {
             customerMap.set(key, { 
                 ...u, 
@@ -1580,7 +1568,7 @@ function renderAdminCustomers() {
     // Layer on order stats
     ORDERS.forEach(o => {
         if (!o.customer) return;
-        const key = o.customer.email || o.customer.phone;
+        const key = o.customer.phone;
         if (!key) return;
 
         if (!customerMap.has(key)) {
@@ -1615,7 +1603,7 @@ function renderAdminCustomers() {
         else if (c.order_count === 0) c.tag = 'POTENTIAL';
         
         // Simple suspicion check: multiple names for same contact
-        const names = ORDERS.filter(o => (o.customer.email && o.customer.email === c.email) || (o.customer.phone && o.customer.phone === c.phone))
+        const names = ORDERS.filter(o => o.customer.phone && o.customer.phone === c.phone)
                             .map(o => o.customer.name);
         if (new Set(names).size > 2) c.tag = 'SUSPICIOUS';
     });
@@ -1625,7 +1613,6 @@ function renderAdminCustomers() {
 
     const filtered = customers.filter(u => {
         const matchesSearch = (u.name && u.name.toLowerCase().includes(searchTerm)) || 
-                              (u.email && u.email.toLowerCase().includes(searchTerm)) || 
                               (u.phone && u.phone.includes(searchTerm));
         
         const matchesFilter = filterTerm === 'all' || (u.tag && u.tag.toLowerCase() === filterTerm);
@@ -1650,24 +1637,24 @@ function renderAdminCustomers() {
         return `
         <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 hover:border-primary transition-all group relative overflow-hidden">
             <div class="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
-                 <button onclick="event.stopPropagation(); openManualOrderForCustomer('${u.email || ''}', '${u.phone || ''}', '${u.name.replace(/'/g, "\\'")}')" class="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 shadow-lg shadow-emerald-600/20">
+                 <button onclick="event.stopPropagation(); openManualOrderForCustomer(null, '${u.phone || ''}', '${u.name.replace(/'/g, "\\'")}')" class="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 shadow-lg shadow-emerald-600/20">
                     <i data-lucide="plus-circle" class="w-5 h-5"></i>
                  </button>
             </div>
-            <div class="flex items-center gap-4 mb-4" onclick="openUserProfile('${u.email || u.phone}')">
+            <div class="flex items-center gap-4 mb-4" onclick="openUserProfile('${u.phone}')">
                 <div class="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center font-black text-xl text-primary border border-zinc-700/50">
                     ${u.name ? u.name[0].toUpperCase() : 'U'}
                 </div>
                 <div>
                     <h4 class="font-black text-white text-lg">${u.name}</h4>
-                    <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest">${u.email || u.phone}</p>
+                    <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest">${u.phone}</p>
                 </div>
             </div>
             <div class="flex flex-wrap gap-2 mb-4">
                 <span class="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${tagColors[u.tag] || tagColors['POTENTIAL']}">${u.tag || 'NEW'}</span>
                 ${u.password === null ? '<span class="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border border-yellow-500/30 bg-yellow-500/5 text-yellow-500/80">Manual Entry</span>' : ''}
             </div>
-            <div class="grid grid-cols-2 gap-4 border-t border-zinc-800/50 pt-4" onclick="openUserProfile('${u.email || u.phone}')">
+            <div class="grid grid-cols-2 gap-4 border-t border-zinc-800/50 pt-4" onclick="openUserProfile('${u.phone}')">
                 <div>
                     <p class="text-[9px] text-zinc-600 font-bold uppercase tracking-widest mb-1">Spent</p>
                     <p class="font-black text-emerald-400">Tk ${u.total_spent || 0}</p>
@@ -1683,28 +1670,24 @@ function renderAdminCustomers() {
     if(window.lucide) window.lucide.createIcons();
 }
 
-function openUserProfile(idOrEmail) {
-    const user = USERS.find(u => u.id === idOrEmail || u.email === idOrEmail || u.phone === idOrEmail) || 
-                 ORDERS.find(o => o.customer.email === idOrEmail || o.customer.phone === idOrEmail)?.customer;
+function openUserProfile(idOrPhone) {
+    const user = USERS.find(u => u.id === idOrPhone || u.phone === idOrPhone) || 
+                 ORDERS.find(o => o.customer.phone === idOrPhone)?.customer;
     
     if (!user) return;
     
     document.getElementById('user-profile-name').textContent = user.name;
-    document.getElementById('user-profile-email').textContent = user.email || 'N/A';
     document.getElementById('user-profile-phone').textContent = user.phone || 'N/A';
     
     // Add Order button in profile
     const badgeContainer = document.getElementById('user-profile-badges');
     badgeContainer.innerHTML = `
-        <button onclick="openManualOrderForCustomer('${user.email || ''}', '${user.phone || ''}', '${user.name.replace(/'/g, "\\'")}')" class="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20">
+        <button onclick="openManualOrderForCustomer(null, '${user.phone || ''}', '${user.name.replace(/'/g, "\\'")}')" class="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20">
             <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Order
         </button>
     `;
 
-    const userOrders = ORDERS.filter(o => 
-        (user.email && o.customer.email === user.email) || 
-        (user.phone && o.customer.phone === user.phone)
-    ).sort((a,b) => new Date(b.date) - new Date(a.date));
+    const userOrders = ORDERS.filter(o => user.phone && o.customer.phone === user.phone).sort((a,b) => new Date(b.date) - new Date(a.date));
 
     const ordersTable = document.getElementById('user-profile-orders-table');
     if (userOrders.length === 0) {

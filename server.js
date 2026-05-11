@@ -204,7 +204,7 @@ app.post('/api/users', async (req, res) => {
     }
     const { data: insertedUser, error } = await supabase.from('users').insert({
       name: user.name,
-      email: user.email || null,
+      email: null,
       password: hashedPassword,
       phone: user.phone || null,
       ip_history: user.ip_history || [],
@@ -234,7 +234,6 @@ app.patch('/api/users', async (req, res) => {
 
     let query = supabase.from('users').update(updateFields);
     if (id) query = query.eq('id', id);
-    else if (email) query = query.eq('email', email);
     else if (phone) query = query.eq('phone', phone);
     
     const { error } = await query;
@@ -253,12 +252,7 @@ app.post('/api/auth/login', async (req, res) => {
     return res.status(400).json({ error: 'Identifier and password are required' });
   }
   try {
-    let query = supabase.from('users').select('*');
-    if (identifier.includes('@')) {
-      query = query.eq('email', identifier);
-    } else {
-      query = query.eq('phone', identifier);
-    }
+    let query = supabase.from('users').select('*').eq('phone', identifier);
     
     const { data: users, error } = await query;
     if (error) throw error;
@@ -287,20 +281,13 @@ app.post('/api/auth/login', async (req, res) => {
 });
 
 app.post('/api/auth/signup', async (req, res) => {
-  const { name, email, phone, password } = req.body;
+  const { name, phone, password } = req.body;
   if (!password) {
     return res.status(400).json({ error: 'Password is required' });
   }
   try {
     // Check if user exists
-    let query = supabase.from('users').select('*');
-    if (email && phone) {
-      query = query.or(`email.eq.${email},phone.eq.${phone}`);
-    } else if (email) {
-      query = query.eq('email', email);
-    } else if (phone) {
-      query = query.eq('phone', phone);
-    }
+    let query = supabase.from('users').select('*').eq('phone', phone);
     
     const { data: users, error: fetchError } = await query;
     if (fetchError) throw fetchError;
@@ -327,7 +314,7 @@ app.post('/api/auth/signup', async (req, res) => {
       // Create new
       const newUser = {
         name,
-        email: email || null,
+        email: null,
         phone: phone || null,
         password: hashedPassword,
         ip_history: [],
@@ -402,7 +389,7 @@ app.post('/api/orders', async (req, res) => {
         status: status,
         paymentMethod: paymentMethod,
         customer_name: customer.name,
-        customer_email: customer.email,
+        customer_email: null,
         customer_phone: customer.phone,
         customer_whatsapp: customer.whatsapp || customer.phone,
         customer_last4: customer.last4 || '',
@@ -466,13 +453,13 @@ app.patch('/api/orders', async (req, res) => {
 });
 
 app.get('/api/orders', async (req, res) => {
-  const { email } = req.query;
+  const { phone } = req.query;
   
   try {
     let query = supabase.from('orders').select('*').order('date', { ascending: false });
     
-    if (email) {
-      query = query.eq('customer_email', email);
+    if (phone) {
+      query = query.eq('customer_phone', phone);
     }
     
     const { data, error } = await query;
