@@ -220,8 +220,6 @@ function populateCategoryFilter() {
         CATEGORIES.map(cat => `<option value="${cat.name}">${cat.name}</option>`).join('');
 }
 
-let fb; // Firebase instance
-
 async function initData() {
     // Load from localStorage immediately
     const savedSlider = JSON.parse(localStorage.getItem('slider'));
@@ -230,54 +228,48 @@ async function initData() {
         renderSlider(); // Render immediately
     }
 
+    const fetchItem = async (url) => {
+        try {
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            return await res.json();
+        } catch (e) {
+            console.warn(`Fetch failed for ${url}:`, e.message);
+            return null;
+        }
+    };
+
     try {
-        // Optimized: Only fetch slider and products, defer orders
-        const requests = [
-            fetch('/api/products?t=' + Date.now()),
-            fetch('/api/categories?t=' + Date.now()),
-            fetch('/api/slider?t=' + Date.now())
-        ];
-        
-        const [prodRes, catRes, sliderRes] = await Promise.all(requests);
+        const [products, categories, slider] = await Promise.all([
+            fetchItem('/api/products'),
+            fetchItem('/api/categories'),
+            fetchItem('/api/slider')
+        ]);
 
-        if (prodRes.ok) {
-            const data = await prodRes.json();
-            if (Array.isArray(data)) {
-                PRODUCTS = data;
-                localStorage.setItem('products', JSON.stringify(PRODUCTS));
-            }
+        if (products && Array.isArray(products)) {
+            PRODUCTS = products;
+            localStorage.setItem('products', JSON.stringify(PRODUCTS));
+            renderProducts();
         }
 
-        if (catRes.ok) {
-            const data = await catRes.json();
-            if (Array.isArray(data)) {
-                CATEGORIES = data;
-                localStorage.setItem('categories', JSON.stringify(CATEGORIES));
-            }
+        if (categories && Array.isArray(categories)) {
+            CATEGORIES = categories;
+            localStorage.setItem('categories', JSON.stringify(CATEGORIES));
+            renderCategories();
         }
 
-        if (sliderRes.ok) {
-            const data = await sliderRes.json();
-            if (Array.isArray(data)) {
-                SLIDER_POSTERS = data;
-                localStorage.setItem('slider', JSON.stringify(SLIDER_POSTERS));
-                renderSlider();
-            }
+        if (slider && Array.isArray(slider)) {
+            SLIDER_POSTERS = slider;
+            localStorage.setItem('slider', JSON.stringify(SLIDER_POSTERS));
+            renderSlider();
         }
         
         // Fetch orders ONLY if user is logged in
         if (currentUser && currentUser.email) {
-            try {
-                const orderRes = await fetch(`/api/orders?email=${encodeURIComponent(currentUser.email)}`);
-                if (orderRes.ok) {
-                    const data = await orderRes.json();
-                    if (Array.isArray(data)) {
-                        orders = data;
-                        localStorage.setItem('orders', JSON.stringify(orders));
-                    }
-                }
-            } catch (err) {
-                console.warn('Orders fetch failed:', err);
+            const userOrders = await fetchItem(`/api/orders?email=${encodeURIComponent(currentUser.email)}`);
+            if (userOrders && Array.isArray(userOrders)) {
+                orders = userOrders;
+                localStorage.setItem('orders', JSON.stringify(orders));
             }
         } else {
             // Keep local orders if any
@@ -2138,7 +2130,7 @@ function handleAccountEdit(e) {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ id: currentUser.id, phone: currentUser.phone, name: newName, password: newPassword })
-        });
+        }).catch(e => console.warn('User sync failed:', e));
         
         updateAuthUI();
         openAccount(); // Refresh modal data
