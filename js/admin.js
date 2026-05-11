@@ -477,6 +477,36 @@ async function fetchImageSize(url) {
         updateBtn.onclick = saveAllProductsToServer;
     }
 
+    // Modal forms
+    const addCustomerForm = document.getElementById('add-customer-form');
+    if (addCustomerForm) {
+        addCustomerForm.onsubmit = handleManualCustomerSubmit;
+    }
+
+    const addOrderForm = document.getElementById('add-order-form');
+    if (addOrderForm) {
+        addOrderForm.onsubmit = handleManualOrderSubmit;
+    }
+
+    // Product search in add order modal
+    const productSearchInput = document.getElementById('product-search-input');
+    if (productSearchInput) {
+        productSearchInput.oninput = handleProductSearch;
+    }
+
+    // Status buttons in order modal
+    const manualStatusBtns = document.querySelectorAll('#manual-order-status-buttons .status-btn');
+    manualStatusBtns.forEach(btn => {
+        btn.onclick = () => {
+            manualStatusBtns.forEach(b => b.classList.remove('bg-zinc-800', 'text-white', 'border-primary'));
+            manualStatusBtns.forEach(b => b.classList.add('bg-zinc-800/50', 'text-zinc-500', 'border-zinc-800'));
+            
+            btn.classList.remove('bg-zinc-800/50', 'text-zinc-500', 'border-zinc-800');
+            btn.classList.add('bg-zinc-800', 'text-white', 'border-primary');
+            btn.setAttribute('data-active', 'true');
+        };
+    });
+
     // Refresh / Discard
     const refreshBtn = document.getElementById('refresh-data-btn');
     if (refreshBtn) {
@@ -1067,6 +1097,268 @@ function showToast(message, isError = false) {
     }, 3000);
 }
 
+// --- Manual Entry Logic ---
+
+window.openAddCustomerModal = function() {
+    document.getElementById('add-customer-form').reset();
+    document.getElementById('add-customer-modal').classList.remove('hidden');
+}
+
+window.closeAddCustomerModal = function() {
+    document.getElementById('add-customer-modal').classList.add('hidden');
+}
+
+async function handleManualCustomerSubmit(e) {
+    e.preventDefault();
+    const name = document.getElementById('manual-cus-name').value;
+    const email = document.getElementById('manual-cus-email').value;
+    const phone = document.getElementById('manual-cus-phone').value;
+
+    if (!email && !phone) {
+        alert('At least one of Email or Phone is required.');
+        return;
+    }
+
+    updateFuckingStatus('SYNC_DB', 'WRITING', `Checking customer existence: ${email || phone}`);
+
+    try {
+        // Check if exists
+        let query = sb.from('users').select('*');
+        if (email && phone) {
+            query = query.or(`email.eq.${email},phone.eq.${phone}`);
+        } else if (email) {
+            query = query.eq('email', email);
+        } else {
+            query = query.eq('phone', phone);
+        }
+
+        const { data: existingUsers, error: fetchError } = await query;
+        if (fetchError) throw fetchError;
+
+        let userToUse = null;
+
+        if (existingUsers && existingUsers.length > 0) {
+            userToUse = existingUsers[0];
+            updateFuckingStatus('IDLE', 'SYNCED', 'Using existing customer found in DB.');
+        } else {
+            // Create new
+            updateFuckingStatus('SYNC_DB', 'WRITING', 'Creating new user row...');
+            const { data: newUser, error: insertError } = await sb.from('users').insert({
+                name,
+                email: email || null,
+                phone: phone || null,
+                password: null,
+                created_at: new Date().toISOString()
+            }).select();
+
+            if (insertError) throw insertError;
+            userToUse = newUser[0];
+            updateFuckingStatus('IDLE', 'SYNCED', 'New customer created successfully.');
+        }
+
+        // Close this modal and open add order modal
+        closeAddCustomerModal();
+        await refreshAdminData();
+        openManualOrderForCustomer(userToUse.email, userToUse.phone, userToUse.name, userToUse.id);
+
+    } catch (err) {
+        console.error('Customer entry failed:', err);
+        updateFuckingStatus('SYNC_DB', 'ERROR', 'Customer Save Error: ' + err.message, true);
+        alert('Failed to save customer. See status bar.');
+    }
+}
+
+let currentManualOrderItems = [];
+let currentManualOrderCustomer = null;
+
+window.openManualOrderForCustomer = function(email, phone, name, userId = null) {
+    currentManualOrderCustomer = { email, phone, name, userId };
+    currentManualOrderItems = [];
+    
+    document.getElementById('order-cus-name').textContent = name;
+    document.getElementById('order-cus-email').textContent = email || 'N/A';
+    document.getElementById('order-cus-phone').textContent = phone || 'N/A';
+    
+    document.getElementById('add-order-form').reset();
+    document.getElementById('selected-products-list').innerHTML = `
+        <div class="text-center py-8 text-zinc-600 border-2 border-dashed border-zinc-800 rounded-2xl italic text-sm">
+            No products selected. Search above to add.
+        </div>
+    `;
+    document.getElementById('manual-order-total-display').textContent = '0';
+    
+    // Reset status buttons
+    const btns = document.querySelectorAll('#manual-order-status-buttons .status-btn');
+    btns.forEach(b => {
+        b.classList.remove('bg-zinc-800', 'text-white', 'border-primary');
+        b.classList.add('bg-zinc-800/50', 'text-zinc-500', 'border-zinc-800');
+        b.removeAttribute('data-active');
+    });
+    // Set default status to Pending
+    const pendingBtn = document.querySelector('#manual-order-status-buttons .status-btn[data-status="Pending"]');
+    if (pendingBtn) pendingBtn.click();
+    
+    document.getElementById('add-order-modal').classList.remove('hidden');
+}
+
+window.closeAddOrderModal = function() {
+    document.getElementById('add-order-modal').classList.add('hidden');
+}
+
+function handleProductSearch(e) {
+    const term = e.target.value.toLowerCase();
+    const results = document.getElementById('product-search-results');
+    
+    if (!term) {
+        results.classList.add('hidden');
+        return;
+    }
+    
+    const filtered = PRODUCTS.filter(p => p.name.toLowerCase().includes(term));
+    if (filtered.length === 0) {
+        results.innerHTML = '<p class="text-zinc-500 text-xs p-2 italic">No products found.</p>';
+    } else {
+        results.innerHTML = filtered.map(p => `
+            <div onclick="addSelectedProduct('${p.id}')" class="flex items-center gap-3 p-2 hover:bg-zinc-800 rounded-lg cursor-pointer group transition-colors">
+                <img src="${p.image}" class="w-8 h-8 object-cover rounded border border-zinc-700/50">
+                <div class="flex-1">
+                    <p class="text-xs font-bold text-zinc-300 group-hover:text-primary">${p.name}</p>
+                    <p class="text-[10px] text-zinc-500">Tk ${p.price}</p>
+                </div>
+                <i data-lucide="plus-circle" class="w-4 h-4 text-zinc-600 group-hover:text-primary"></i>
+            </div>
+        `).join('');
+        if (window.lucide) lucide.createIcons();
+    }
+    results.classList.remove('hidden');
+}
+
+window.addSelectedProduct = function(productId) {
+    const p = PRODUCTS.find(prod => prod.id.toString() === productId.toString());
+    if (!p) return;
+    
+    // Check if already in list
+    const existing = currentManualOrderItems.find(item => item.id === p.id);
+    if (existing) {
+        existing.quantity += 1;
+    } else {
+        currentManualOrderItems.push({
+            id: p.id,
+            name: p.name,
+            price: p.price,
+            quantity: 1
+        });
+    }
+    
+    document.getElementById('product-search-input').value = '';
+    document.getElementById('product-search-results').classList.add('hidden');
+    renderSelectedProducts();
+}
+
+function renderSelectedProducts() {
+    const list = document.getElementById('selected-products-list');
+    if (currentManualOrderItems.length === 0) {
+        list.innerHTML = `
+            <div class="text-center py-8 text-zinc-600 border-2 border-dashed border-zinc-800 rounded-2xl italic text-sm">
+                No products selected. Search above to add.
+            </div>
+        `;
+    } else {
+        list.innerHTML = currentManualOrderItems.map((item, index) => `
+            <div class="bg-zinc-800 border border-zinc-700/50 rounded-2xl p-4 flex items-center justify-between">
+                <div class="flex-1">
+                    <p class="text-sm font-bold text-white">${item.name}</p>
+                    <p class="text-xs text-zinc-500">Tk ${item.price} each</p>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="flex items-center gap-2 bg-zinc-900 rounded-xl border border-zinc-700 p-1">
+                        <button type="button" onclick="updateItemQty(${index}, -1)" class="w-8 h-8 rounded-lg hover:bg-zinc-800 flex items-center justify-center"><i data-lucide="minus" class="w-4 h-4"></i></button>
+                        <span class="w-8 text-center font-black">${item.quantity}</span>
+                        <button type="button" onclick="updateItemQty(${index}, 1)" class="w-8 h-8 rounded-lg hover:bg-zinc-800 flex items-center justify-center"><i data-lucide="plus" class="w-4 h-4"></i></button>
+                    </div>
+                    <button type="button" onclick="removeItemFromOrder(${index})" class="text-red-500 p-2 hover:bg-red-500/10 rounded-lg"><i data-lucide="trash-2" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        `).join('');
+    }
+    
+    if (window.lucide) lucide.createIcons();
+    
+    // Update Total
+    const total = currentManualOrderItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+    document.getElementById('manual-order-total-display').textContent = total.toLocaleString();
+}
+
+window.updateItemQty = function(index, delta) {
+    currentManualOrderItems[index].quantity += delta;
+    if (currentManualOrderItems[index].quantity < 1) currentManualOrderItems[index].quantity = 1;
+    renderSelectedProducts();
+}
+
+window.removeItemFromOrder = function(index) {
+    currentManualOrderItems.splice(index, 1);
+    renderSelectedProducts();
+}
+
+async function handleManualOrderSubmit(e) {
+    e.preventDefault();
+    if (currentManualOrderItems.length === 0) {
+        alert('Please select at least one product.');
+        return;
+    }
+
+    const paymentMethod = document.getElementById('manual-order-payment').value;
+    const txnId = document.getElementById('manual-order-txn').value;
+    const statusBtn = document.querySelector('#manual-order-status-buttons .status-btn[data-active="true"]');
+    const status = statusBtn ? statusBtn.getAttribute('data-status') : 'Pending';
+
+    const total = currentManualOrderItems.reduce((acc, item) => acc + (item.price * item.quantity), 0);
+
+    const orderData = {
+        customer_name: currentManualOrderCustomer.name,
+        customer_email: currentManualOrderCustomer.email || null,
+        customer_phone: currentManualOrderCustomer.phone || null,
+        items: JSON.stringify(currentManualOrderItems),
+        total: total,
+        paymentMethod: paymentMethod,
+        transactionId: txnId,
+        status: status,
+        date: new Date().toISOString(),
+        user_id: currentManualOrderCustomer.userId || null,
+        manual_entry: true
+    };
+
+    updateFuckingStatus('SYNC_DB', 'WRITING', `SAVING MANUAL ORDER: ${orderData.customer_name} (Tk ${total})`);
+
+    try {
+        const { data, error } = await sb.from('orders').insert(orderData).select();
+        if (error) throw error;
+
+        updateFuckingStatus('IDLE', 'SYNCED', 'Manual Order Saved Successfully.');
+        showToast('Order created successfully ✓');
+        
+        closeAddOrderModal();
+        await refreshAdminData();
+        
+        // WhatsApp Redirect if Confirmed
+        if (status === 'Confirmed') {
+            const customerPhone = currentManualOrderCustomer.phone;
+            if (customerPhone) {
+                const cleanPhone = customerPhone.replace(/[^0-9]/g, '');
+                const msg = `আসসালামু আলাইকুম ${currentManualOrderCustomer.name} ভাই/আপু! \nআপনার অর্ডারটি confirmed হয়েছে। \nখুব শীঘ্রই আপনি আপনার সাবস্ক্রিপশনের বিস্তারিত তথ্য পেয়ে যাবেন। \nধন্যবাদ EasySub-এ অর্ডার করার জন্য! 🎉\n- EasySub Team`;
+                const encodedMsg = encodeURIComponent(msg);
+                window.open(`https://wa.me/${cleanPhone}?text=${encodedMsg}`, '_blank');
+            }
+        }
+
+    } catch (err) {
+        console.error('Order creation failed:', err);
+        updateFuckingStatus('SYNC_DB', 'ERROR', 'Order Save Error: ' + err.message, true);
+        alert('Failed to create order. See status bar.');
+    }
+}
+
+// Update renderAdminOrders to show manual badge
 function renderAdminOrders() {
     const container = document.getElementById('admin-order-list');
     const filterSelect = document.getElementById('admin-orders-filter');
@@ -1111,6 +1403,7 @@ function renderAdminOrders() {
 
         return `
         <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 mb-5 shadow-sm overflow-hidden relative">
+            ${order.manual_entry ? '<div class="absolute top-0 right-0 px-3 py-1 bg-yellow-500/10 text-yellow-500 text-[8px] font-black uppercase tracking-[0.2em] border-l border-b border-yellow-500/20 rounded-bl-xl">Manual Entry</div>' : ''}
             <div class="flex justify-between items-start mb-6">
                 <div>
                     <h3 class="font-black text-2xl text-white mb-1">${order.customer.name}</h3>
@@ -1264,18 +1557,40 @@ async function updateOrderStatus(orderId, newStatus) {
 function renderAdminCustomers() {
     const list = document.getElementById('admin-customers-list');
     const searchInput = document.getElementById('admin-customers-search');
+    const filterSelect = document.getElementById('admin-customers-filter');
     if (!list) return;
 
-    // Group orders by email or phone to get unique customers
+    // We have USERS (from users table) and ORDERS
+    // We want to merge data: user details from users table + order stats from orders table
     const customerMap = new Map();
 
+    // Initialize map with all registered users
+    USERS.forEach(u => {
+        const key = u.email || u.phone;
+        if (key) {
+            customerMap.set(key, { 
+                ...u, 
+                order_count: 0, 
+                total_spent: 0,
+                last_order_date: null
+            });
+        }
+    });
+
+    // Layer on order stats
     ORDERS.forEach(o => {
         if (!o.customer) return;
         const key = o.customer.email || o.customer.phone;
         if (!key) return;
 
         if (!customerMap.has(key)) {
-            customerMap.set(key, { ...o.customer, order_count: 0, total_spent: 0 });
+            // User not in users table yet (organic checkout without registration)
+            customerMap.set(key, { 
+                ...o.customer, 
+                order_count: 0, 
+                total_spent: 0,
+                last_order_date: null
+            });
         }
         
         let c = customerMap.get(key);
@@ -1283,16 +1598,39 @@ function renderAdminCustomers() {
         if (o.status === 'Confirmed') {
             c.total_spent += (o.total || 0);
         }
+        const orderDate = new Date(o.date);
+        if (!c.last_order_date || orderDate > new Date(c.last_order_date)) {
+            c.last_order_date = o.date;
+        }
     });
 
     let customers = Array.from(customerMap.values());
     USERS = customers; // Sync global USERS
+    
+    // Recalculate Tags
+    customers.forEach(c => {
+        if (c.order_count >= 5 || c.total_spent > 5000) c.tag = 'VIP';
+        else if (c.order_count >= 2) c.tag = 'RETURNING';
+        else if (c.order_count === 1) c.tag = 'NEW';
+        else if (c.order_count === 0) c.tag = 'POTENTIAL';
+        
+        // Simple suspicion check: multiple names for same contact
+        const names = ORDERS.filter(o => (o.customer.email && o.customer.email === c.email) || (o.customer.phone && o.customer.phone === c.phone))
+                            .map(o => o.customer.name);
+        if (new Set(names).size > 2) c.tag = 'SUSPICIOUS';
+    });
 
-    const searchTerm = searchInput ? searchInput.value.toLowerCase() : '';
+    const searchTerm = (searchInput ? searchInput.value : '').toLowerCase();
+    const filterTerm = (filterSelect ? filterSelect.value : 'all').toLowerCase();
+
     const filtered = customers.filter(u => {
-        return (u.name && u.name.toLowerCase().includes(searchTerm)) || 
-               (u.email && u.email.toLowerCase().includes(searchTerm)) || 
-               (u.phone && u.phone.includes(searchTerm));
+        const matchesSearch = (u.name && u.name.toLowerCase().includes(searchTerm)) || 
+                              (u.email && u.email.toLowerCase().includes(searchTerm)) || 
+                              (u.phone && u.phone.includes(searchTerm));
+        
+        const matchesFilter = filterTerm === 'all' || (u.tag && u.tag.toLowerCase() === filterTerm);
+        
+        return matchesSearch && matchesFilter;
     });
 
     if (filtered.length === 0) {
@@ -1301,24 +1639,41 @@ function renderAdminCustomers() {
     }
 
     list.innerHTML = filtered.map(u => {
+        const tagColors = {
+            'VIP': 'bg-primary/20 text-primary border-primary/30',
+            'RETURNING': 'bg-blue-500/10 text-blue-400 border-blue-500/20',
+            'NEW': 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
+            'POTENTIAL': 'bg-zinc-800 text-zinc-500 border-zinc-700',
+            'SUSPICIOUS': 'bg-red-500/10 text-red-500 border-red-500/20'
+        };
+
         return `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 hover:border-primary transition-colors cursor-pointer" onclick="openUserProfile('${u.email || u.phone}')">
-            <div class="flex items-center gap-4 mb-4">
-                <div class="w-12 h-12 bg-zinc-800 rounded-full flex items-center justify-center font-black text-xl text-primary">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 hover:border-primary transition-all group relative overflow-hidden">
+            <div class="absolute top-0 right-0 p-4 opacity-0 group-hover:opacity-100 transition-opacity">
+                 <button onclick="event.stopPropagation(); openManualOrderForCustomer('${u.email || ''}', '${u.phone || ''}', '${u.name.replace(/'/g, "\\'")}')" class="p-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-500 shadow-lg shadow-emerald-600/20">
+                    <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                 </button>
+            </div>
+            <div class="flex items-center gap-4 mb-4" onclick="openUserProfile('${u.email || u.phone}')">
+                <div class="w-12 h-12 bg-zinc-800 rounded-2xl flex items-center justify-center font-black text-xl text-primary border border-zinc-700/50">
                     ${u.name ? u.name[0].toUpperCase() : 'U'}
                 </div>
                 <div>
-                    <h4 class="font-bold text-white text-lg">${u.name}</h4>
-                    <p class="text-xs text-zinc-500">${u.email || u.phone}</p>
+                    <h4 class="font-black text-white text-lg">${u.name}</h4>
+                    <p class="text-xs text-zinc-500 font-bold uppercase tracking-widest">${u.email || u.phone}</p>
                 </div>
             </div>
-            <div class="flex justify-between items-center border-t border-zinc-800 pt-4">
+            <div class="flex flex-wrap gap-2 mb-4">
+                <span class="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border ${tagColors[u.tag] || tagColors['POTENTIAL']}">${u.tag || 'NEW'}</span>
+                ${u.password === null ? '<span class="text-[9px] font-black uppercase tracking-widest px-2 py-0.5 rounded border border-yellow-500/30 bg-yellow-500/5 text-yellow-500/80">Manual Entry</span>' : ''}
+            </div>
+            <div class="grid grid-cols-2 gap-4 border-t border-zinc-800/50 pt-4" onclick="openUserProfile('${u.email || u.phone}')">
                 <div>
-                    <p class="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">Total Spend</p>
+                    <p class="text-[9px] text-zinc-600 font-bold uppercase tracking-widest mb-1">Spent</p>
                     <p class="font-black text-emerald-400">Tk ${u.total_spent || 0}</p>
                 </div>
                 <div class="text-right">
-                    <p class="text-[10px] text-zinc-600 font-bold uppercase tracking-widest">Orders</p>
+                    <p class="text-[9px] text-zinc-600 font-bold uppercase tracking-widest mb-1">Orders</p>
                     <p class="font-black text-white">${u.order_count || 0}</p>
                 </div>
             </div>
@@ -1329,13 +1684,23 @@ function renderAdminCustomers() {
 }
 
 function openUserProfile(idOrEmail) {
-    const user = USERS.find(u => u.id === idOrEmail || u.email === idOrEmail || u.phone === idOrEmail);
+    const user = USERS.find(u => u.id === idOrEmail || u.email === idOrEmail || u.phone === idOrEmail) || 
+                 ORDERS.find(o => o.customer.email === idOrEmail || o.customer.phone === idOrEmail)?.customer;
+    
     if (!user) return;
     
     document.getElementById('user-profile-name').textContent = user.name;
     document.getElementById('user-profile-email').textContent = user.email || 'N/A';
     document.getElementById('user-profile-phone').textContent = user.phone || 'N/A';
     
+    // Add Order button in profile
+    const badgeContainer = document.getElementById('user-profile-badges');
+    badgeContainer.innerHTML = `
+        <button onclick="openManualOrderForCustomer('${user.email || ''}', '${user.phone || ''}', '${user.name.replace(/'/g, "\\'")}')" class="flex items-center gap-2 px-4 py-2 bg-emerald-600 text-white rounded-xl font-bold text-xs hover:bg-emerald-500 transition-all shadow-lg shadow-emerald-600/20">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Add Order
+        </button>
+    `;
+
     const userOrders = ORDERS.filter(o => 
         (user.email && o.customer.email === user.email) || 
         (user.phone && o.customer.phone === user.phone)

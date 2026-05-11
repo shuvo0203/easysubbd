@@ -198,7 +198,10 @@
             <div id="section-customers" class="dashboard-section hidden">
                 <div class="flex justify-between items-center mb-6">
                     <h2 class="text-2xl font-bold">Customers</h2>
-                    <div class="flex gap-4">
+                    <div class="flex items-center gap-4">
+                        <button onclick="openAddCustomerModal()" class="px-6 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition-all shadow-lg shadow-emerald-600/10 flex items-center gap-2">
+                            <i data-lucide="user-plus" class="w-5 h-5"></i> Add Customer
+                        </button>
                         <input type="text" id="admin-customers-search" placeholder="Search name, phone, email..." class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm max-w-xs w-full" oninput="renderAdminCustomers()">
                         <select id="admin-customers-filter" class="bg-zinc-800 border border-zinc-700 rounded-xl px-4 py-2 text-sm font-bold" onchange="renderAdminCustomers()">
                             <option value="all">All</option>
@@ -366,6 +369,124 @@
                     </div>
                 </div>
                 <button type="submit" class="w-full py-3 bg-blue-600 rounded-xl font-bold">Save Slider Image</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Customer Modal -->
+    <div id="add-customer-modal" class="fixed inset-0 z-[110] hidden flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+        <div class="relative w-full max-w-md bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-2xl">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black">Add Manual Customer</h3>
+                <button onclick="closeAddCustomerModal()" class="p-2 hover:bg-zinc-800 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+            <form id="add-customer-form" class="space-y-6">
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Full Name</label>
+                    <input type="text" id="manual-cus-name" required class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-primary outline-none transition-all">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Email Address</label>
+                    <input type="email" id="manual-cus-email" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-primary outline-none transition-all">
+                </div>
+                <div class="space-y-2">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Phone / WhatsApp</label>
+                    <input type="text" id="manual-cus-phone" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-primary outline-none transition-all">
+                </div>
+                <button type="submit" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2">
+                    <i data-lucide="save" class="w-5 h-5"></i>
+                    Create & Add Order
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add Order Modal -->
+    <div id="add-order-modal" class="fixed inset-0 z-[120] hidden flex items-center justify-center p-6 bg-black/80 backdrop-blur-sm">
+        <div class="relative w-full max-w-2xl bg-zinc-900 border border-zinc-800 rounded-3xl p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-8">
+                <h3 class="text-2xl font-black">Create Manual Order</h3>
+                <button onclick="closeAddOrderModal()" class="p-2 hover:bg-zinc-800 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div class="bg-zinc-800/30 border border-zinc-800 rounded-2xl p-4 mb-8 flex flex-wrap gap-6 text-sm">
+                <div>
+                    <p class="text-zinc-600 text-[10px] font-bold uppercase tracking-widest mb-1">Customer</p>
+                    <p id="order-cus-name" class="font-bold text-white">-</p>
+                </div>
+                <div>
+                    <p class="text-zinc-600 text-[10px] font-bold uppercase tracking-widest mb-1">Email</p>
+                    <p id="order-cus-email" class="font-medium text-zinc-400">-</p>
+                </div>
+                <div>
+                    <p class="text-zinc-600 text-[10px] font-bold uppercase tracking-widest mb-1">Phone</p>
+                    <p id="order-cus-phone" class="font-medium text-zinc-400">-</p>
+                </div>
+            </div>
+
+            <form id="add-order-form" class="space-y-6">
+                <!-- Product Selector -->
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Select Products</label>
+                        <div class="relative">
+                            <input type="text" id="product-search-input" placeholder="Search products..." class="bg-zinc-800 border border-zinc-700 rounded-lg px-3 py-1.5 text-xs focus:border-primary outline-none">
+                            <div id="product-search-results" class="absolute top-full right-0 w-[300px] mt-2 bg-zinc-900 border border-zinc-800 rounded-xl shadow-2xl hidden z-50 max-h-60 overflow-y-auto p-2 space-y-1">
+                                <!-- Search results -->
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div id="selected-products-list" class="space-y-3">
+                        <!-- Selected items -->
+                        <div class="text-center py-8 text-zinc-600 border-2 border-dashed border-zinc-800 rounded-2xl italic text-sm">
+                            No products selected. Search above to add.
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Payment Details -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-zinc-800">
+                    <div class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Payment Method</label>
+                        <select id="manual-order-payment" required class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-primary outline-none appearance-none">
+                            <option value="bKash">bKash</option>
+                            <option value="Nagad">Nagad</option>
+                            <option value="Rocket">Rocket</option>
+                            <option value="WhatsApp">WhatsApp</option>
+                            <option value="Other">Other</option>
+                        </select>
+                    </div>
+                    <div id="txn-id-container" class="space-y-2">
+                        <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Transaction ID</label>
+                        <input type="text" id="manual-order-txn" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-primary outline-none">
+                    </div>
+                </div>
+
+                <!-- Status Selector -->
+                <div class="space-y-3 pt-4 border-t border-zinc-800">
+                    <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Initial Status</label>
+                    <div class="grid grid-cols-3 gap-3" id="manual-order-status-buttons">
+                        <button type="button" data-status="Pending" class="status-btn px-4 py-3 rounded-xl border border-zinc-800 font-bold text-sm bg-zinc-800/50 text-zinc-500 hover:border-yellow-500/50">PENDING</button>
+                        <button type="button" data-status="Confirmed" class="status-btn px-4 py-3 rounded-xl border border-zinc-800 font-bold text-sm bg-zinc-800/50 text-zinc-500 hover:border-emerald-500/50">CONFIRMED</button>
+                        <button type="button" data-status="Abandoned" class="status-btn px-4 py-3 rounded-xl border border-zinc-800 font-bold text-sm bg-zinc-800/50 text-zinc-500 hover:border-zinc-700">ABANDONED</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between pt-6 border-t border-zinc-800">
+                    <div>
+                        <p class="text-zinc-600 text-[10px] font-black uppercase tracking-widest">Total Amount</p>
+                        <p class="text-3xl font-black text-emerald-400">Tk <span id="manual-order-total-display">0</span></p>
+                    </div>
+                    <button type="submit" class="px-10 py-4 bg-primary hover:bg-primary/90 text-black rounded-xl font-black uppercase tracking-widest shadow-xl shadow-bg-primary/20 transition-all flex items-center gap-2">
+                        <i data-lucide="check-circle" class="w-6 h-6"></i>
+                        Confirm Order
+                    </button>
+                </div>
             </form>
         </div>
     </div>

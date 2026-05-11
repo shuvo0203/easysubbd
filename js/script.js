@@ -1666,36 +1666,51 @@ async function handleCheckout(e) {
                 let ipHistory = existingUser.ip_history || [];
                 if (!ipHistory.includes(ip)) ipHistory.push(ip);
                 let tag = existingUser.customer_tag || 'new';
-                const newCount = (existingUser.order_count || 1) + 1;
+                const newCount = (existingUser.order_count || 0) + 1;
                 const newSpent = (existingUser.total_spent || 0) + totalPrice;
                 
                 if (ipHistory.length >= 4) tag = 'suspicious';
-                else if (newSpent >= 2000) tag = 'vip';
+                else if (newSpent >= 5000) tag = 'vip';
                 else if (newCount >= 2) tag = 'returning';
                 
+                const updateData = {
+                    id: existingUser.id, email: existingUser.email, phone: existingUser.phone,
+                    ip_history: ipHistory, order_count: newCount, total_spent: newSpent,
+                    customer_tag: tag, last_seen: new Date().toISOString()
+                };
+
+                // If user doesn't have a password and they chose to create an account, set password now
+                if (createAccount && !existingUser.password && password) {
+                    updateData.password = password;
+                    updateData.name = name; // Update name too
+                }
+
                 await fetch('/api/users', {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        id: existingUser.id, email: existingUser.email, phone: existingUser.phone,
-                        ip_history: ipHistory, order_count: newCount, total_spent: newSpent,
-                        customer_tag: tag, last_seen: new Date().toISOString()
-                    })
+                    body: JSON.stringify(updateData)
                 });
+
+                if (createAccount) {
+                    currentUser = { ...existingUser, ...updateData };
+                    localStorage.setItem('easysub_current_user', JSON.stringify(currentUser));
+                }
             } else {
                 // Create user if not exists
+                const newUserPayload = {
+                    name, email, phone, password: password || '',
+                    ip_history: [ip], order_count: 1, total_spent: totalPrice,
+                    customer_tag: 'new', first_seen: new Date().toISOString(), last_seen: new Date().toISOString()
+                };
+
                 await fetch('/api/users', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        name, email, phone, password: password || '',
-                        ip_history: [ip], order_count: 1, total_spent: totalPrice,
-                        customer_tag: 'new', first_seen: new Date().toISOString(), last_seen: new Date().toISOString()
-                    })
+                    body: JSON.stringify(newUserPayload)
                 });
                 
                 if (createAccount) {
-                    currentUser = { name, email, phone };
+                    currentUser = newUserPayload;
                     localStorage.setItem('easysub_current_user', JSON.stringify(currentUser));
                 }
             }
@@ -1861,56 +1876,84 @@ async function handleAuth(e) {
 
     try {
         if (isSignUp) {
-            // Check if user already exists locally
-            if (users.find(u => (u.email && u.email === identifier) || (u.phone && u.phone === identifier))) {
-                showToast('User already exists!', 'error');
-                return;
-            }
-            const newUser = { name, email, password, phone };
-            
-            // Sync to Supabase - WAIT for it
-            const res = await fetch('/api/users', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(newUser)
-            });
-
-            if (!res.ok) {
-                const errData = await res.json();
-                throw new Error(errData.error || 'Failed to create account');
+            // Check if user already exists
+            const resAll = await fetch('/api/users');
+            let existingUser = null;
+            if (resAll.ok) {
+                const allUsers = await resAll.json();
+                existingUser = allUsers.find(u => (u.email && u.email === identifier) || (u.phone && u.phone === identifier));
             }
 
-            users.push(newUser);
-            localStorage.setItem('easysub_users', JSON.stringify(users));
-            currentUser = newUser;
+            if (existingUser) {
+                if (existingUser.password) {
+                    showToast('User already exists! Please login.', 'error');
+                    return;
+                } else {
+                    // Manual customer without password - MERGE
+                    const updateRes = await fetch('/api/users', {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            id: existingUser.id,
+                            name: name || existingUser.name,
+                            password: password,
+                            last_seen: new Date().toISOString()
+                        })
+                    });
+                    
+                    if (!updateRes.ok) throw new Error('Failed to update existing account');
+                    
+                    currentUser = { ...existingUser, name: name || existingUser.name, password };
+                }
+            } else {
+                const newUser = { name, email, password, phone };
+                
+                // Sync to Supabase - WAIT for it
+                const res = await fetch('/api/users', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(newUser)
+                });
+
+                if (!res.ok) {
+                    const errData = await res.json();
+                    throw new Error(errData.error || 'Failed to create account');
+                }
+
+                users.push(newUser);
+                localStorage.setItem('easysub_users', JSON.stringify(users));
+                currentUser = newUser;
+            }
             showToast(`Welcome, ${currentUser.name}!`);
         } else {
             // Login logic
-            // First check local storage
-            let user = users.find(u => ((u.email && u.email === identifier) || (u.phone && u.phone === identifier)) && u.password === password);
-            
-            // If not found locally, try to fetch from server
-            if (!user) {
-                const res = await fetch('/api/users');
-                if (res.ok) {
-                    const allUsers = await res.json();
-                    user = allUsers.find(u => ((u.email && u.email === identifier) || (u.phone && u.phone === identifier)) && u.password === password);
-                    if (user) {
-                        // Update local storage
-                        if (!users.find(u => u.email === user.email && u.phone === user.phone)) {
-                            users.push(user);
-                            localStorage.setItem('easysub_users', JSON.stringify(users));
-                        }
-                    }
+            // Fetch from server to be sure
+            const res = await fetch('/api/users');
+            if (res.ok) {
+                const allUsers = await res.json();
+                const user = allUsers.find(u => ((u.email && u.email === identifier) || (u.phone && u.phone === identifier)));
+                
+                if (!user) {
+                    showToast('User not found!', 'error');
+                    return;
                 }
-            }
 
-            if (!user) {
-                showToast('Invalid email/phone or password!', 'error');
-                return;
+                if (!user.password) {
+                    showToast('Please sign up to set a password for this account.', 'error');
+                    toggleAuthMode(); // Switch to sign up
+                    return;
+                }
+
+                if (user.password !== password) {
+                    showToast('Invalid password!', 'error');
+                    return;
+                }
+
+                currentUser = user;
+                showToast(`Welcome back, ${currentUser.name}!`);
+            } else {
+                throw new Error('Failed to connect to server');
             }
-            currentUser = user;
-            showToast(`Welcome back, ${currentUser.name}!`);
         }
 
         localStorage.setItem('easysub_current_user', JSON.stringify(currentUser));
