@@ -20,13 +20,21 @@ app.use(express.json());
 const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 
+let supabase;
 if (!supabaseUrl || !supabaseKey) {
-  console.error('CRITICAL ERROR: SUPABASE_URL and SUPABASE_KEY must be set in environment variables.');
-  process.exit(1);
+  console.warn('WARNING: SUPABASE_URL and SUPABASE_KEY must be set in environment variables.');
+  supabase = new Proxy({}, {
+    get(target, prop) {
+      if (prop === 'then') return undefined; // Promise chaining mock
+      return () => {
+        throw new Error('Supabase is not initialized. Please set SUPABASE_URL and SUPABASE_KEY.');
+      };
+    }
+  });
+} else {
+  supabase = createClient(supabaseUrl, supabaseKey);
+  console.log('Supabase client initialized successfully');
 }
-
-const supabase = createClient(supabaseUrl, supabaseKey);
-console.log('Supabase client initialized successfully');
 
 // Cache duration in milliseconds (5 minutes)
 const CACHE_TTL = 300000;
