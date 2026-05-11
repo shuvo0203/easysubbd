@@ -4,6 +4,7 @@ const dotenv = require('dotenv');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
+const bcrypt = require('bcryptjs');
 
 dotenv.config();
 
@@ -12,6 +13,8 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+
+// ... rest of imports/setup ..
 
 // Initialize Supabase - MANDATORY
 const supabaseUrl = process.env.SUPABASE_URL;
@@ -180,7 +183,12 @@ app.get('/api/users', async (req, res) => {
   try {
     const { data, error } = await supabase.from('users').select('*');
     if (error) throw error;
-    res.json(data);
+    // Mask password so client doesn't get bcrypt hashes
+    const maskedData = data.map(u => ({
+      ...u,
+      password: u.password ? 'hashed' : null
+    }));
+    res.json(maskedData);
   } catch (error) {
     console.error('Fetch users error:', error);
     res.json([]);
@@ -190,10 +198,14 @@ app.get('/api/users', async (req, res) => {
 app.post('/api/users', async (req, res) => {
   const user = req.body;
   try {
-    const { error } = await supabase.from('users').insert({
+    let hashedPassword = user.password || null;
+    if (user.password && user.password !== 'hashed') {
+      hashedPassword = await bcrypt.hash(user.password, 10);
+    }
+    const { data: insertedUser, error } = await supabase.from('users').insert({
       name: user.name,
       email: user.email || null,
-      password: user.password,
+      password: hashedPassword,
       phone: user.phone || null,
       ip_history: user.ip_history || [],
       total_spent: user.total_spent || 0,
@@ -201,9 +213,9 @@ app.post('/api/users', async (req, res) => {
       customer_tag: user.customer_tag || 'new',
       first_seen: user.first_seen || new Date().toISOString(),
       last_seen: user.last_seen || new Date().toISOString()
-    });
+    }).select();
     if (error) throw error;
-    res.json({ success: true });
+    res.json({ success: true, user: insertedUser[0] });
   } catch (error) {
     console.error('Save user error:', error);
     res.status(500).json({ error: error.message });
@@ -214,6 +226,12 @@ app.patch('/api/users', async (req, res) => {
   const user = req.body;
   const { email, phone, id, ...updateFields } = user;
   try {
+    if (updateFields.password && updateFields.password !== 'hashed') {
+      updateFields.password = await bcrypt.hash(updateFields.password, 10);
+    } else if (updateFields.password === 'hashed') {
+      delete updateFields.password;
+    }
+
     let query = supabase.from('users').update(updateFields);
     if (id) query = query.eq('id', id);
     else if (email) query = query.eq('email', email);
@@ -225,6 +243,110 @@ app.patch('/api/users', async (req, res) => {
   } catch (error) {
     console.error('Patch user error:', error);
     res.status(500).json({ error: error.message });
+  }
+});
+
+// Authentication APIs
+app.post('/api/auth/login', async (req, res) => {
+  const { identifier, password } = req.body;
+  if (!identifier || !password) {
+    return res.status(400).json({ error: 'Identifier and password are required' });
+  }
+  try {
+    let query = supabase.from('users').select('*');
+    if (identifier.includes('@')) {
+      query = query.eq('email', identifier);
+    } else {
+      query = query.eq('phone', identifier);
+    }
+    
+    const { data: users, error } = await query;
+    if (error) throw error;
+    
+    const user = users && users.length > 0 ? users[0] : null;
+    
+    if (!user) {
+      return res.status(404).json({ error: 'Account not found' });
+    }
+    
+    if (!user.password) {
+      return res.status(400).json({ error: 'No password set. Please sign up to set a password.' });
+    }
+    
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({ error: 'Incorrect password' });
+    }
+    
+    const userToReturn = { ...user, password: 'hashed' };
+    res.json(userToReturn);
+  } catch (error) {
+    console.error('Login error:', error);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+app.post('/api/auth/signup', async (req, res) => {
+  const { name, email, phone, password } = req.body;
+  if (!password) {
+    return res.status(400).json({ error: 'Password is required' });
+  }
+  try {
+    // Check if user exists
+    let query = supabase.from('users').select('*');
+    if (email && phone) {
+      query = query.or(`email.eq.${email},phone.eq.${phone}`);
+    } else if (email) {
+      query = query.eq('email', email);
+    } else if (phone) {
+      query = query.eq('phone', phone);
+    }
+    
+    const { data: users, error: fetchError } = await query;
+    if (fetchError) throw fetchError;
+    
+    const existingUser = users && users.length > 0 ? users[0] : null;
+    const hashedPassword = await bcrypt.hash(password, 10);
+    
+    if (existingUser) {
+      if (existingUser.password) {
+        return res.status(409).json({ error: 'Account already exists. Please login.' });
+      } else {
+        // Exists with NULL password -> update
+        const { error: updateError } = await supabase.from('users').update({
+          name: name || existingUser.name,
+          password: hashedPassword,
+          last_seen: new Date().toISOString()
+        }).eq('id', existingUser.id);
+        
+        if (updateError) throw updateError;
+        
+        return res.json({ ...existingUser, name: name || existingUser.name, password: 'hashed' });
+      }
+    } else {
+      // Create new
+      const newUser = {
+        name,
+        email: email || null,
+        phone: phone || null,
+        password: hashedPassword,
+        ip_history: [],
+        total_spent: 0,
+        order_count: 0,
+        customer_tag: 'new',
+        first_seen: new Date().toISOString(),
+        last_seen: new Date().toISOString()
+      };
+      
+      const { data: inserted, error: insertError } = await supabase.from('users').insert(newUser).select();
+      if (insertError) throw insertError;
+      
+      const userToReturn = { ...inserted[0], password: 'hashed' };
+      res.json(userToReturn);
+    }
+  } catch (error) {
+    console.error('Signup error:', error);
+    res.status(500).json({ error: 'Internal server error' });
   }
 });
 
@@ -289,7 +411,8 @@ app.post('/api/orders', async (req, res) => {
         confirmed_at: order.confirmed_at,
         delivered_at: order.delivered_at,
         abandoned_at: order.abandoned_at,
-        pixel_purchase_fired: order.pixel_purchase_fired || false
+        pixel_purchase_fired: order.pixel_purchase_fired || false,
+        user_id: order.user_id || null
       };
 
       let { data: insertedData, error: insertError } = await supabase
