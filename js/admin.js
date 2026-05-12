@@ -915,7 +915,7 @@ function updateAdminNavUI() {
 }
 
 function renderAdminSection() {
-    const sections = ['section-products', 'section-slider', 'section-customers', 'section-dashboard-main', 'section-orders'];
+    const sections = ['section-products', 'section-slider', 'section-storage', 'section-customers', 'section-dashboard-main', 'section-orders'];
     sections.forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.add('hidden');
