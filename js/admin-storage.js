@@ -2,6 +2,64 @@ let adminStorageImages = [];
 let selectedStorageImages = [];
 let currentUploadFile = null;
 
+// Logarithmic Mapping
+function sliderToKB(x) {
+    if (x <= 60) return Math.round(10 * Math.pow(50/10, x/60));
+    return Math.round(50 * Math.pow(500/50, (x-60)/40));
+}
+
+function kbToSlider(kb) {
+    if (kb <= 10) return 0;
+    if (kb >= 500) return 100;
+    if (kb <= 50) return Math.log10(kb/10) / Math.log10(5) * 60;
+    return 60 + Math.log10(kb/50) / Math.log10(10) * 40;
+}
+
+// Optimized Compression Logic
+let compressionCache = { img: null, url: null };
+
+async function getCachedImage(source) {
+    if (compressionCache.url === source) return compressionCache.img;
+    
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+            compressionCache = { img, url: source };
+            resolve(img);
+        };
+        img.src = source;
+    });
+}
+
+async function fastCompress(img, targetKB, webp, originalName) {
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = img.width;
+    canvas.height = img.height;
+    ctx.drawImage(img, 0, 0);
+
+    const mimeType = webp ? 'image/webp' : 'image/jpeg';
+    let quality = 0.9;
+    let blob = null;
+    
+    // Quick precision: Binary search for quality
+    let min = 0.01, max = 1.0;
+    for (let i = 0; i < 5; i++) { // 5 iterations for fixed speed
+        quality = (min + max) / 2;
+        blob = await new Promise(r => canvas.toBlob(r, mimeType, quality));
+        if (blob.size / 1024 > targetKB) {
+            max = quality;
+        } else {
+            min = quality;
+        }
+    }
+    
+    const ext = webp ? 'webp' : (originalName.split('.').pop() || 'jpg');
+    const newName = originalName.replace(/\.[^/.]+$/, "") + "." + ext;
+    return new File([blob], newName, { type: mimeType });
+}
+
 // Call this on Dashboard init or when Storage section opens
 async function loadStorageImages() {
     try {
@@ -118,16 +176,16 @@ function renderStorageGrid() {
     document.getElementById('storage-delete-btn').classList.add('hidden');
     
     gridEl.innerHTML = filtered.map(img => `
-        <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden relative group transition-all hover:border-zinc-700">
+        <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden relative group transition-all hover:border-zinc-700 cursor-pointer" onclick="openStorageDetailModal('${img.name}')">
             ${!img.isExternal ? `
-            <div class="absolute top-2 left-2 z-10">
+            <div class="absolute top-2 left-2 z-10" onclick="event.stopPropagation()">
                 <input type="checkbox" class="storage-checkbox w-5 h-5 rounded bg-zinc-800 border-zinc-700 text-blue-500 cursor-pointer" data-name="${img.name}">
             </div>
             ` : `<div class="absolute top-2 left-2 z-10 text-[10px] font-bold bg-blue-600 px-2 py-1 rounded text-white shadow-lg">External</div>`}
             ${img.usage.length === 0 ? '<div class="absolute top-2 right-2 z-10 text-[10px] font-bold bg-red-600 px-2 py-1 rounded text-white shadow-lg"><i data-lucide="alert-circle" class="w-3 h-3 inline"></i> Unused</div>' : ''}
             <div class="aspect-square w-full bg-zinc-800 relative">
                 <img src="${img.url}" class="w-full h-full object-cover">
-                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                <div class="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2" onclick="event.stopPropagation()">
                     <button onclick="copyToClipboard('${img.url}')" class="p-2 bg-blue-600 rounded-lg text-white hover:bg-blue-500"><i data-lucide="copy" class="w-5 h-5"></i></button>
                     ${!img.isExternal ? `<button onclick="deleteSingleStorageImage('${img.name}')" class="p-2 bg-red-600 rounded-lg text-white hover:bg-red-500"><i data-lucide="trash-2" class="w-5 h-5"></i></button>` : ''}
                 </div>
@@ -288,44 +346,13 @@ window.closeStorageUploadModal = function() {
     document.getElementById('storage-upload-modal').classList.add('hidden');
 }
 
-// Compress logic
+// Modern Compression Implementation
 async function compressImage(file, targetKB, convertToWebP) {
-    return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.readAsDataURL(file);
-        reader.onload = (event) => {
-            const img = new Image();
-            img.src = event.target.result;
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                canvas.width = img.width;
-                canvas.height = img.height;
-                ctx.drawImage(img, 0, 0);
-
-                const mimeType = convertToWebP ? 'image/webp' : file.type;
-                let quality = 0.9;
-                
-                function compressRecursively(q) {
-                    canvas.toBlob((blob) => {
-                        if (blob.size / 1024 > targetKB && q > 0.1) {
-                            compressRecursively(q - 0.1);
-                        } else {
-                            const newExt = convertToWebP ? 'webp' : file.name.split('.').pop();
-                            const newName = file.name.replace(/\.[^/.]+$/, "") + (convertToWebP?"_c.webp":"_c."+newExt);
-                            resolve(new File([blob], newName, { type: mimeType }));
-                        }
-                    }, mimeType, q);
-                }
-
-                if ((file.size / 1024 > targetKB) || convertToWebP) {
-                    compressRecursively(quality);
-                } else {
-                    resolve(file);
-                }
-            };
-        };
-    });
+    const url = URL.createObjectURL(file);
+    const img = await getCachedImage(url);
+    const compressed = await fastCompress(img, targetKB, convertToWebP, file.name);
+    URL.revokeObjectURL(url);
+    return compressed;
 }
 
 document.getElementById('storage-file-input').addEventListener('change', (e) => {
@@ -367,8 +394,29 @@ function handleFileSelect(file) {
 const targetSlider = document.getElementById('storage-target-size');
 const targetVal = document.getElementById('storage-target-val');
 targetSlider.addEventListener('input', () => {
-    targetVal.textContent = targetSlider.value + ' KB';
+    const kb = sliderToKB(parseInt(targetSlider.value));
+    targetVal.textContent = kb + ' KB';
+    updateZoneColor(targetVal, kb);
+    updateUploadStats();
 });
+
+async function updateUploadStats() {
+    if (!currentUploadFile) return;
+    const targetKB = sliderToKB(parseInt(targetSlider.value));
+    const webp = document.getElementById('storage-webp-toggle').checked;
+    
+    // We can't really do real-time preview effectively on the main upload modal 
+    // unless we refactor its preview area too, but let's try.
+    const statsEl = document.getElementById('storage-compression-stats');
+    statsEl.classList.remove('hidden');
+    statsEl.textContent = 'Estimating...';
+
+    const source = document.getElementById('storage-preview-img').src;
+    const img = await getCachedImage(source);
+    const compressed = await fastCompress(img, targetKB, webp, currentUploadFile.name);
+    
+    statsEl.textContent = `Actual output: ${(compressed.size/1024).toFixed(1)} KB`;
+}
 
 document.getElementById('storage-upload-form').addEventListener('submit', async (e) => {
     e.preventDefault();
@@ -390,9 +438,10 @@ document.getElementById('storage-upload-form').addEventListener('submit', async 
         pbar.style.width = '20%';
         
         if (compress || webp) {
-            fileToUpload = await compressImage(currentUploadFile, compress ? targetKB : 99999, webp);
+            const img = await getCachedImage(document.getElementById('storage-preview-img').src);
+            fileToUpload = await fastCompress(img, compress ? targetKB : 99999, webp, currentUploadFile.name);
             document.getElementById('storage-compression-stats').classList.remove('hidden');
-            document.getElementById('storage-compression-stats').textContent = `Compressed: ${(fileToUpload.size/1024).toFixed(1)} KB`;
+            document.getElementById('storage-compression-stats').textContent = `Final size: ${(fileToUpload.size/1024).toFixed(1)} KB`;
         }
         
         pbar.style.width = '50%';
@@ -523,6 +572,341 @@ window.selectStorageImage = function(url, target = storageSelectorTarget) {
         }
     }
     closeStorageSelector();
+}
+
+// Detail Modal Logic
+let currentDetailImage = null;
+let currentReplaceFile = null;
+
+window.openStorageDetailModal = async function(name) {
+    const img = adminStorageImages.find(i => i.name === name);
+    if (!img) return;
+    currentDetailImage = img;
+
+    const modal = document.getElementById('storage-detail-modal');
+    const preview = document.getElementById('detail-image-preview');
+    const filename = document.getElementById('detail-filename');
+    const format = document.getElementById('detail-format');
+    const size = document.getElementById('detail-size');
+    const dimensions = document.getElementById('detail-dimensions');
+    const date = document.getElementById('detail-date');
+    const usageContainer = document.getElementById('detail-usage-container');
+    const urlDirect = document.getElementById('detail-url-direct');
+    const urlPublic = document.getElementById('detail-url-public');
+
+    // Reset Existing Compress section
+    document.getElementById('existing-target-size').value = 60; // 50KB
+    document.getElementById('existing-target-val').textContent = '50 KB';
+    document.getElementById('existing-new-size').textContent = `Target: 50KB → Actual: -- KB`;
+    document.getElementById('existing-target-val').className = 'font-bold text-emerald-400';
+
+    // Reset Replace section
+    currentReplaceFile = null;
+    document.getElementById('replace-preview-container').classList.add('hidden');
+    document.getElementById('replace-file-input').value = '';
+    document.getElementById('replace-target-size').value = 60;
+    document.getElementById('replace-target-val').textContent = '50 KB';
+    document.getElementById('replace-target-val').className = 'font-bold text-emerald-400';
+
+    // Populate data
+    preview.src = img.url;
+    filename.textContent = img.name;
+    format.textContent = img.name.split('.').pop().toUpperCase();
+    size.textContent = (img.size / 1024).toFixed(1) + ' KB';
+    dimensions.textContent = 'Loading...';
+    
+    // Get dimensions if not cached
+    const tempImg = new Image();
+    tempImg.onload = () => {
+        dimensions.textContent = `${tempImg.width} x ${tempImg.height}px`;
+    };
+    tempImg.src = img.url;
+
+    date.textContent = new Date(img.created_at).toLocaleString();
+    
+    // Links
+    urlDirect.textContent = img.url;
+    urlPublic.textContent = img.url;
+
+    // Usage
+    const localProds = typeof LOCAL_PRODUCTS !== 'undefined' ? LOCAL_PRODUCTS : [];
+    const localSliders = typeof LOCAL_SLIDER_IMAGES !== 'undefined' ? LOCAL_SLIDER_IMAGES : [];
+    const usedInProducts = localProds.filter(p => p.image === img.url).map(p => ({ name: p.name, type: 'Product' }));
+    const usedInSliders = localSliders.filter(s => s.url === img.url).map((s, idx) => ({ name: `Slider ${idx + 1}`, type: 'Slider' }));
+    const usage = [...usedInProducts, ...usedInSliders];
+
+    usageContainer.innerHTML = usage.length > 0 
+        ? usage.map(u => `
+            <span class="px-2 py-1 bg-blue-600/20 text-blue-400 text-[10px] font-bold rounded-lg border border-blue-500/30">
+                ${u.type}: ${u.name}
+            </span>
+        `).join('')
+        : `<span class="px-2 py-1 bg-red-600/20 text-red-400 text-[10px] font-bold rounded-lg border border-red-500/30">Unused</span>`;
+
+    modal.classList.remove('hidden');
+    if (window.lucide) window.lucide.createIcons();
+};
+
+window.closeStorageDetailModal = function() {
+    document.getElementById('storage-detail-modal').classList.add('hidden');
+    currentDetailImage = null;
+};
+
+window.copyToClipboardDetail = function(type) {
+    if (!currentDetailImage) return;
+    copyToClipboard(currentDetailImage.url);
+};
+
+// Replace Logic
+document.getElementById('replace-file-input').addEventListener('change', async (e) => {
+    if (e.target.files && e.target.files[0]) {
+        currentReplaceFile = e.target.files[0];
+        document.getElementById('replace-preview-container').classList.remove('hidden');
+        document.getElementById('replace-preview-img').src = URL.createObjectURL(currentReplaceFile);
+        document.getElementById('replace-orig-size').textContent = (currentReplaceFile.size / 1024).toFixed(1) + ' KB';
+        // Reset cache for new file
+        compressionCache = { img: null, url: null };
+        updateReplaceStats();
+    }
+});
+
+const replaceTargetSlider = document.getElementById('replace-target-size');
+const replaceTargetVal = document.getElementById('replace-target-val');
+const replaceWebPToggle = document.getElementById('replace-webp-toggle');
+
+const existingTargetSlider = document.getElementById('existing-target-size');
+const existingTargetVal = document.getElementById('existing-target-val');
+const existingWebPToggle = document.getElementById('existing-webp-toggle');
+
+const updateZoneColor = (el, kb) => {
+    if (kb <= 50) el.className = 'font-bold text-emerald-400';
+    else if (kb <= 200) el.className = 'font-bold text-yellow-500';
+    else el.className = 'font-bold text-red-500';
+};
+
+replaceTargetSlider.addEventListener('input', () => {
+    const kb = sliderToKB(parseInt(replaceTargetSlider.value));
+    replaceTargetVal.textContent = kb + ' KB';
+    updateZoneColor(replaceTargetVal, kb);
+    updateReplaceStats();
+});
+
+existingTargetSlider.addEventListener('input', () => {
+    const kb = sliderToKB(parseInt(existingTargetSlider.value));
+    existingTargetVal.textContent = kb + ' KB';
+    updateZoneColor(existingTargetVal, kb);
+    updateExistingStats();
+});
+
+replaceWebPToggle.addEventListener('change', updateReplaceStats);
+existingWebPToggle.addEventListener('change', updateExistingStats);
+
+async function updateReplaceStats() {
+    if (!currentReplaceFile) return;
+    const targetKB = sliderToKB(parseInt(replaceTargetSlider.value));
+    const webp = replaceWebPToggle.checked;
+
+    const source = document.getElementById('replace-preview-img').src;
+    const img = await getCachedImage(source);
+    const compressed = await fastCompress(img, targetKB, webp, currentReplaceFile.name);
+    
+    const newSize = compressed.size / 1024;
+    document.getElementById('replace-new-size').textContent = `Target: ${targetKB}KB → Actual output: ${newSize.toFixed(1)}KB`;
+    
+    const reduction = ((1 - (compressed.size / currentReplaceFile.size)) * 100).toFixed(0);
+    document.getElementById('replace-reduction').textContent = reduction + '% reduction';
+}
+
+async function updateExistingStats() {
+    if (!currentDetailImage) return;
+    const targetKB = sliderToKB(parseInt(existingTargetSlider.value));
+    const webp = existingWebPToggle.checked;
+
+    const img = await getCachedImage(currentDetailImage.url);
+    const compressed = await fastCompress(img, targetKB, webp, currentDetailImage.name);
+    
+    const newSize = compressed.size / 1024;
+    document.getElementById('existing-new-size').textContent = `Target: ${targetKB}KB → Actual output: ${newSize.toFixed(1)}KB`;
+}
+
+window.handleCompressExisting = async function() {
+    if (!currentDetailImage) return;
+    const btn = document.getElementById('existing-compress-btn');
+    const targetKB = sliderToKB(parseInt(existingTargetSlider.value));
+    const webp = existingWebPToggle.checked;
+
+    btn.disabled = true;
+    btn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Compressing...';
+    if(window.lucide) window.lucide.createIcons();
+
+    try {
+        const img = await getCachedImage(currentDetailImage.url);
+        const compressedFile = await fastCompress(img, targetKB, webp, currentDetailImage.name);
+        
+        let finalFilename = currentDetailImage.name;
+        if (webp && !finalFilename.toLowerCase().endsWith('.webp')) {
+            finalFilename = finalFilename.replace(/\.[^/.]+$/, "") + ".webp";
+        }
+
+        // Delete old if name changed
+        if (finalFilename !== currentDetailImage.name) {
+            await window.supabase.storage.from('Images').remove([currentDetailImage.name]);
+        }
+
+        const { error } = await window.supabase.storage.from('Images').upload(finalFilename, compressedFile, {
+            cacheControl: '3600',
+            upsert: true
+        });
+        if (error) throw error;
+
+        const { data: { publicUrl } } = window.supabase.storage.from('Images').getPublicUrl(finalFilename);
+        
+        if (typeof updateUrlsInDatabase !== 'undefined') {
+            await updateUrlsInDatabase(currentDetailImage.url, publicUrl);
+        }
+
+        if (typeof updateFuckingStatus !== 'undefined') updateFuckingStatus('LOCAL_UPDATE', 'SYNCED', `Compressed & Replaced ${currentDetailImage.name}`);
+        
+        await loadStorageImages();
+        closeStorageDetailModal();
+    } catch(err) {
+        console.error(err);
+        alert('Failed to compress existing image: ' + err.message);
+    } finally {
+        btn.disabled = false;
+        btn.innerHTML = '<i data-lucide="zap" class="w-5 h-5 text-yellow-500"></i> Compress & Replace';
+        if(window.lucide) window.lucide.createIcons();
+    }
+};
+
+window.handleReplaceImage = async function() {
+    if (!currentDetailImage || !currentReplaceFile) return;
+    
+    const submitBtn = document.getElementById('replace-submit-btn');
+    const targetKB = sliderToKB(parseInt(replaceTargetSlider.value));
+    const webp = replaceWebPToggle.checked;
+
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i data-lucide="loader-2" class="w-5 h-5 animate-spin"></i> Processing...';
+    if(window.lucide) window.lucide.createIcons();
+
+    try {
+        // 1. Compress
+        const img = await getCachedImage(document.getElementById('replace-preview-img').src);
+        const fileToUpload = await fastCompress(img, targetKB, webp, currentReplaceFile.name);
+        
+        // Use same filename as original image to "replace" it
+        // Or if we converted to webp, we might change extension but keep base name
+        let finalFilename = currentDetailImage.name;
+        if (webp && !finalFilename.toLowerCase().endsWith('.webp')) {
+            finalFilename = finalFilename.replace(/\.[^/.]+$/, "") + ".webp";
+        }
+
+        // 2. Delete old image if name changed (extension change)
+        if (finalFilename !== currentDetailImage.name) {
+             await window.supabase.storage.from('Images').remove([currentDetailImage.name]);
+        }
+
+        // 3. Upload new (upsert true will handle same filename)
+        const { data, error } = await window.supabase.storage.from('Images').upload(finalFilename, fileToUpload, {
+            cacheControl: '3600',
+            upsert: true
+        });
+        if (error) throw error;
+
+        // 4. Get new URL
+        const { data: { publicUrl } } = window.supabase.storage.from('Images').getPublicUrl(finalFilename);
+
+        // 5. Update URLs in products/sliders if they were using the old one
+        const oldUrl = currentDetailImage.url;
+        if (typeof updateUrlsInDatabase !== 'undefined') {
+            await updateUrlsInDatabase(oldUrl, publicUrl);
+        }
+
+        if (typeof updateFuckingStatus !== 'undefined') updateFuckingStatus('LOCAL_UPDATE', 'SYNCED', `Replaced image ${currentDetailImage.name}`);
+        
+        await loadStorageImages();
+        closeStorageDetailModal();
+    } catch(err) {
+        console.error(err);
+        alert('Failed to replace image: ' + err.message);
+    } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i data-lucide="refresh-cw" class="w-5 h-5"></i> Replace & Upload';
+        if(window.lucide) window.lucide.createIcons();
+    }
+};
+
+window.handleDeleteDetailImage = async function() {
+    if (!currentDetailImage) return;
+    const name = currentDetailImage.name;
+    
+    // We already have usage info from openStorageDetailModal or can recalculate
+    const localProds = typeof LOCAL_PRODUCTS !== 'undefined' ? LOCAL_PRODUCTS : [];
+    const localSliders = typeof LOCAL_SLIDER_IMAGES !== 'undefined' ? LOCAL_SLIDER_IMAGES : [];
+    const usedInProducts = localProds.filter(p => p.image === currentDetailImage.url).map(p => p.name);
+    const usedInSliders = localSliders.filter(s => s.url === currentDetailImage.url).map((s, idx) => `Slider ${idx+1}`);
+    const usage = [...usedInProducts, ...usedInSliders];
+
+    if (usage.length > 0) {
+        if (!confirm(`WARNING: This image is used by: ${usage.join(', ')}. Deleting will break these product images. Continue?`)) {
+            return;
+        }
+    } else {
+        if (!confirm('Are you sure you want to delete this image?')) return;
+    }
+
+    try {
+        const { error } = await window.supabase.storage.from('Images').remove([name]);
+        if (error) throw error;
+        
+        // If image was in use, remove its URL from products/sliders
+        if (usage.length > 0 && typeof updateUrlsInDatabase !== 'undefined') {
+            await updateUrlsInDatabase(currentDetailImage.url, '');
+        }
+
+        if (typeof updateFuckingStatus !== 'undefined') updateFuckingStatus('LOCAL_UPDATE', 'SYNCED', `Deleted image: ${name}`);
+        await loadStorageImages();
+        closeStorageDetailModal();
+    } catch(e) {
+        console.error(e);
+        alert('Failed to delete image.');
+    }
+};
+
+// Helper to update database URLs (needed for Replace and Delete with usage)
+// This should probably be in admin.js but I'll define it here for utility if it works with shared state
+async function updateUrlsInDatabase(oldUrl, newUrl) {
+    if (typeof LOCAL_PRODUCTS === 'undefined' || typeof LOCAL_SLIDER_IMAGES === 'undefined') return;
+    
+    let updatedProducts = 0;
+    let updatedSliders = 0;
+
+    // Update LOCAL_PRODUCTS
+    for (let p of LOCAL_PRODUCTS) {
+        if (p.image === oldUrl) {
+            p.image = newUrl;
+            updatedProducts++;
+            // Save to DB
+            if (window.supabase) {
+                await window.supabase.from('Products').update({ image: newUrl }).eq('id', p.id);
+            }
+        }
+    }
+
+    // Update LOCAL_SLIDER_IMAGES
+    for (let s of LOCAL_SLIDER_IMAGES) {
+        if (s.url === oldUrl) {
+            s.url = newUrl;
+            updatedSliders++;
+            // Save to DB
+            if (window.supabase) {
+                await window.supabase.from('SliderImages').update({ url: newUrl }).eq('id', s.id);
+            }
+        }
+    }
+
+    console.log(`Updated ${updatedProducts} products and ${updatedSliders} sliders.`);
 }
 
 // Hook into showSection of external logic, deferring until page limits loaded

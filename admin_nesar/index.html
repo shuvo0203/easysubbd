@@ -689,12 +689,28 @@
                     </div>
                     
                     <div id="storage-compress-settings" class="space-y-4">
-                        <div class="space-y-2">
-                            <div class="flex justify-between items-center">
-                                <label class="text-xs font-bold uppercase tracking-widest text-zinc-500">Target Max Size (KB)</label>
-                                <span id="storage-target-val" class="font-bold text-blue-400">200 KB</span>
+                        <div class="space-y-3">
+                            <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                                <span>Target Max Size</span>
+                                <span id="storage-target-val" class="font-bold text-emerald-400">50 KB</span>
                             </div>
-                            <input type="range" id="storage-target-size" min="50" max="2000" step="50" value="200" class="w-full h-2 bg-zinc-800 rounded-lg appearance-none cursor-pointer">
+                            <div class="relative h-6 flex items-center">
+                                <div class="absolute inset-x-0 -top-1 h-2 flex pointer-events-none">
+                                    <span class="absolute left-[0%] w-[1px] h-1 bg-zinc-700"></span>
+                                    <span class="absolute left-[34%] w-[1px] h-1 bg-zinc-700"></span>
+                                    <span class="absolute left-[60%] w-[1px] h-1.5 bg-zinc-400"></span>
+                                    <span class="absolute left-[72%] w-[1px] h-1 bg-zinc-700"></span>
+                                    <span class="absolute left-[84%] w-[1px] h-1 bg-zinc-700"></span>
+                                    <span class="absolute left-[100%] w-[1px] h-1 bg-zinc-700"></span>
+                                </div>
+                                <div class="absolute inset-x-0 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                    <div class="h-full bg-emerald-500/30 w-[60%] border-r border-emerald-500/50"></div>
+                                </div>
+                                <input type="range" id="storage-target-size" min="0" max="100" step="1" value="60" class="absolute inset-x-0 w-full h-1.5 bg-transparent appearance-none cursor-pointer z-10 custom-range">
+                            </div>
+                            <div class="flex justify-between text-[8px] font-black text-zinc-700 uppercase tracking-widest">
+                                <span>10K</span><span>25K</span><span class="text-zinc-500">50K</span><span>100K</span><span>200K</span><span>500K</span>
+                            </div>
                         </div>
                     </div>
 
@@ -764,6 +780,212 @@
                 <div id="storage-selector-empty" class="hidden text-center py-20">
                     <i data-lucide="image-off" class="w-16 h-16 text-zinc-700 mx-auto mb-4"></i>
                     <h3 class="text-xl font-bold text-zinc-500">No images found</h3>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Storage Detail Modal -->
+    <div id="storage-detail-modal" class="fixed inset-0 z-[140] hidden flex items-center justify-center p-6 bg-black/90 backdrop-blur-md">
+        <div class="relative w-full max-w-5xl bg-zinc-900 border border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col md:flex-row h-[90vh]">
+            
+            <!-- Left: Image Preview (Scrollable) -->
+            <div class="flex-1 bg-black/40 flex items-center justify-center p-4 overflow-auto border-r border-zinc-800">
+                <img id="detail-image-preview" src="" class="max-w-full max-h-full object-contain rounded-lg shadow-2xl">
+            </div>
+
+            <!-- Right: Sidebar -->
+            <div class="w-full md:w-[400px] flex flex-col h-full bg-zinc-900">
+                <!-- Header -->
+                <div class="p-6 border-b border-zinc-800 flex justify-between items-center shrink-0">
+                    <h3 class="text-xl font-black uppercase tracking-wider">Image Details</h3>
+                    <button onclick="closeStorageDetailModal()" class="p-2 hover:bg-zinc-800 rounded-full transition-colors">
+                        <i data-lucide="x" class="w-6 h-6"></i>
+                    </button>
+                </div>
+
+                <!-- Content -->
+                <div class="p-6 space-y-8 overflow-y-auto flex-1 custom-scrollbar">
+                    
+                    <!-- Information Grid -->
+                    <div class="space-y-4">
+                        <div>
+                            <p class="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-4">Metadata</p>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div class="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/30">
+                                    <p class="text-[9px] text-zinc-500 font-bold uppercase mb-1">Filename</p>
+                                    <p id="detail-filename" class="text-xs font-mono text-zinc-300 truncate">--</p>
+                                </div>
+                                <div class="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/30">
+                                    <p class="text-[9px] text-zinc-500 font-bold uppercase mb-1">Format</p>
+                                    <p id="detail-format" class="text-xs font-mono text-zinc-300">--</p>
+                                </div>
+                                <div class="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/30">
+                                    <p class="text-[9px] text-zinc-500 font-bold uppercase mb-1">Size</p>
+                                    <p id="detail-size" class="text-xs font-mono text-zinc-300">--</p>
+                                </div>
+                                <div class="bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/30">
+                                    <p class="text-[9px] text-zinc-500 font-bold uppercase mb-1">Dimensions</p>
+                                    <p id="detail-dimensions" class="text-xs font-mono text-zinc-300">--</p>
+                                </div>
+                            </div>
+                            <div class="mt-4 bg-zinc-800/50 p-3 rounded-xl border border-zinc-700/30">
+                                <p class="text-[9px] text-zinc-500 font-bold uppercase mb-1">Upload Date</p>
+                                <p id="detail-date" class="text-xs font-mono text-zinc-300">--</p>
+                            </div>
+                        </div>
+
+                        <!-- Usage -->
+                        <div>
+                            <p class="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em] mb-4">Usage</p>
+                            <div id="detail-usage-container" class="flex flex-wrap gap-2">
+                                 <!-- Usage badges injected -->
+                            </div>
+                        </div>
+
+                        <!-- Links -->
+                        <div class="space-y-4">
+                            <p class="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">Links</p>
+                            <div class="space-y-3">
+                                <div class="group relative">
+                                    <label class="text-[9px] text-zinc-600 font-bold uppercase mb-1 block">Direct URL</label>
+                                    <div onclick="copyToClipboardDetail('direct')" class="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 flex items-center justify-between cursor-pointer hover:border-blue-500/50 transition-all">
+                                        <span id="detail-url-direct" class="text-[10px] font-mono text-zinc-500 truncate mr-2">--</span>
+                                        <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-600 group-hover:text-blue-500"></i>
+                                    </div>
+                                </div>
+                                <div class="group relative">
+                                    <label class="text-[9px] text-zinc-600 font-bold uppercase mb-1 block">Public Link</label>
+                                    <div onclick="copyToClipboardDetail('public')" class="bg-zinc-950 border border-zinc-800 rounded-lg p-2.5 flex items-center justify-between cursor-pointer hover:border-blue-500/50 transition-all">
+                                        <span id="detail-url-public" class="text-[10px] font-mono text-zinc-500 truncate mr-2">--</span>
+                                        <i data-lucide="copy" class="w-3.5 h-3.5 text-zinc-600 group-hover:text-blue-500"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Replace Section -->
+                    <div class="pt-8 border-t border-zinc-800 space-y-5">
+                        <p class="text-[11px] font-black text-white uppercase tracking-[0.2em]">Compress Existing Image</p>
+                        <div class="p-5 bg-zinc-950 rounded-xl border border-zinc-800 space-y-5">
+                            <div class="space-y-3">
+                                <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                                    <span>Target Size</span>
+                                    <span id="existing-target-val" class="font-bold text-emerald-400">50 KB</span>
+                                </div>
+                                <div class="relative h-6 flex items-center">
+                                    <!-- Ticks -->
+                                    <div class="absolute inset-x-0 -top-1 h-2 flex pointer-events-none">
+                                        <span class="absolute left-[0%] w-[1px] h-1 bg-zinc-700"></span>
+                                        <span class="absolute left-[34%] w-[1px] h-1 bg-zinc-700"></span>
+                                        <span class="absolute left-[60%] w-[1px] h-1.5 bg-zinc-400"></span>
+                                        <span class="absolute left-[72%] w-[1px] h-1 bg-zinc-700"></span>
+                                        <span class="absolute left-[84%] w-[1px] h-1 bg-zinc-700"></span>
+                                        <span class="absolute left-[100%] w-[1px] h-1 bg-zinc-700"></span>
+                                    </div>
+                                    <div class="absolute inset-x-0 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                        <div class="h-full bg-emerald-500/30 w-[60%] border-r border-emerald-500/50"></div>
+                                    </div>
+                                    <input type="range" id="existing-target-size" min="0" max="100" step="1" value="60" class="absolute inset-x-0 w-full h-1.5 bg-transparent appearance-none cursor-pointer z-10 custom-range">
+                                </div>
+                                <div class="flex justify-between text-[8px] font-black text-zinc-700 uppercase tracking-widest">
+                                    <span>10K</span><span>25K</span><span class="text-zinc-500">50K</span><span>100K</span><span>200K</span><span>500K</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between py-2.5 px-3.5 bg-zinc-900 rounded-lg border border-zinc-800">
+                                <div class="flex items-center gap-2">
+                                    <p class="text-[10px] font-black text-zinc-500 uppercase">WebP</p>
+                                    <input type="checkbox" id="existing-webp-toggle" checked class="w-4 h-4 accent-blue-600">
+                                </div>
+                                <div class="text-right">
+                                    <p id="existing-new-size" class="text-xs font-black text-emerald-400">Target: 50KB → Actual: -- KB</p>
+                                </div>
+                            </div>
+                            <button onclick="handleCompressExisting()" id="existing-compress-btn" class="w-full py-4 bg-zinc-800 hover:bg-zinc-700 text-white rounded-xl font-black uppercase tracking-widest transition-all border border-zinc-700 flex items-center justify-center gap-2">
+                                <i data-lucide="zap" class="w-5 h-5 text-yellow-500"></i>
+                                Compress & Replace
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Replace Section -->
+                    <div class="pt-8 border-t border-zinc-800 space-y-5">
+                        <p class="text-[11px] font-black text-white uppercase tracking-[0.2em]">Replace Image</p>
+                        
+                        <div class="space-y-5">
+                            <div class="relative group">
+                                <input type="file" id="replace-file-input" accept="image/*" class="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10">
+                                <div class="bg-zinc-800/30 border border-zinc-700/50 border-dashed rounded-xl p-5 text-center group-hover:border-blue-500/50 transition-all">
+                                    <p class="text-xs font-bold text-zinc-400 group-hover:text-blue-400">Choose new image</p>
+                                </div>
+                            </div>
+
+                            <!-- Replace Preview -->
+                            <div id="replace-preview-container" class="hidden p-5 bg-zinc-950 rounded-xl border border-zinc-800 space-y-5 animate-slide-in">
+                                <div class="flex gap-4 items-center">
+                                    <img id="replace-preview-img" src="" class="w-16 h-16 object-cover rounded-lg border border-zinc-800">
+                                    <div>
+                                        <p class="text-[10px] font-black text-zinc-600 uppercase mb-1">New Selection</p>
+                                        <p id="replace-orig-size" class="text-xs font-bold text-zinc-400">-- KB</p>
+                                    </div>
+                                </div>
+
+                                <!-- Compression Area -->
+                                <div class="space-y-5 pt-2">
+                                    <div class="space-y-3">
+                                        <div class="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                                            <span>Target Size</span>
+                                            <span id="replace-target-val" class="font-bold text-emerald-400">50 KB</span>
+                                        </div>
+                                        <div class="relative h-6 flex items-center">
+                                            <!-- Ticks -->
+                                            <div class="absolute inset-x-0 -top-1 h-2 flex pointer-events-none">
+                                                <span class="absolute left-[0%] w-[1px] h-1 bg-zinc-700"></span>
+                                                <span class="absolute left-[34%] w-[1px] h-1 bg-zinc-700"></span>
+                                                <span class="absolute left-[60%] w-[1px] h-1.5 bg-zinc-400"></span>
+                                                <span class="absolute left-[72%] w-[1px] h-1 bg-zinc-700"></span>
+                                                <span class="absolute left-[84%] w-[1px] h-1 bg-zinc-700"></span>
+                                                <span class="absolute left-[100%] w-[1px] h-1 bg-zinc-700"></span>
+                                            </div>
+                                            <div class="absolute inset-x-0 h-1.5 bg-zinc-800 rounded-full overflow-hidden">
+                                                <div class="h-full bg-emerald-500/30 w-[60%] border-r border-emerald-500/50"></div>
+                                            </div>
+                                            <input type="range" id="replace-target-size" min="0" max="100" step="1" value="60" class="absolute inset-x-0 w-full h-1.5 bg-transparent appearance-none cursor-pointer z-10 custom-range">
+                                        </div>
+                                        <div class="flex justify-between text-[8px] font-black text-zinc-700 uppercase tracking-widest">
+                                            <span>10K</span><span>25K</span><span class="text-zinc-500">50K</span><span>100K</span><span>200K</span><span>500K</span>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex items-center justify-between py-2.5 px-3.5 bg-zinc-900 rounded-lg border border-zinc-800">
+                                        <div class="flex items-center gap-2">
+                                            <p class="text-[10px] font-black text-zinc-500 uppercase">WebP</p>
+                                            <input type="checkbox" id="replace-webp-toggle" checked class="w-4 h-4 accent-blue-600">
+                                        </div>
+                                        <div class="text-right">
+                                            <p id="replace-new-size" class="text-xs font-black text-emerald-400">Target: 50KB → Actual: -- KB</p>
+                                            <p id="replace-reduction" class="text-[8px] text-zinc-500 font-bold uppercase tracking-widest">-- reduction</p>
+                                        </div>
+                                    </div>
+
+                                    <button onclick="handleReplaceImage()" id="replace-submit-btn" class="w-full py-4 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-blue-600/20 flex items-center justify-center gap-2">
+                                        <i data-lucide="refresh-cw" class="w-5 h-5"></i>
+                                        Replace & Upload
+                                    </button>
+                                    <p class="text-[9px] text-zinc-500 text-center font-medium italic">"Best quality under 50KB recommended"</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone -->
+                    <div class="pt-8 mt-4 border-t border-zinc-800">
+                        <button onclick="handleDeleteDetailImage()" class="w-full py-3.5 border border-red-500/30 text-red-500 hover:bg-red-500 hover:text-white rounded-xl font-bold transition-all flex items-center justify-center gap-2 group">
+                            <i data-lucide="trash-2" class="w-5 h-5 opacity-50 group-hover:opacity-100"></i>
+                            Delete Image
+                        </button>
+                    </div>
                 </div>
             </div>
         </div>
