@@ -222,7 +222,6 @@ app.post('/api/users', async (req, res) => {
     }
     const { data: insertedUser, error } = await supabase.from('users').insert({
       name: user.name,
-      email: null,
       password: hashedPassword,
       phone: user.phone || null,
       ip_history: user.ip_history || [],
@@ -242,7 +241,7 @@ app.post('/api/users', async (req, res) => {
 
 app.patch('/api/users', async (req, res) => {
   const user = req.body;
-  const { email, phone, id, ...updateFields } = user;
+  const { phone, id, ...updateFields } = user;
   try {
     if (updateFields.password && updateFields.password !== 'hashed') {
       updateFields.password = await bcrypt.hash(updateFields.password, 10);
@@ -269,14 +268,18 @@ app.post('/api/auth/login', async (req, res) => {
   if (!identifier || !password) {
     return res.status(400).json({ error: 'Identifier and password are required' });
   }
+
+  const cleanIdentifier = identifier.trim();
+  const cleanPassword = password.trim();
+
   try {
-    let query = supabase.from('users').select('*').eq('phone', identifier);
+    let query = supabase.from('users').select('*').eq('phone', cleanIdentifier);
     
     const { data: users, error } = await query;
     if (error) throw error;
     
-    const user = users && users.length > 0 ? users[0] : null;
-    
+    let user = users && users.length > 0 ? users[0] : null;
+
     if (!user) {
       return res.status(404).json({ error: 'Account not found' });
     }
@@ -285,7 +288,20 @@ app.post('/api/auth/login', async (req, res) => {
       return res.status(400).json({ error: 'No password set. Please sign up to set a password.' });
     }
     
-    const isMatch = await bcrypt.compare(password, user.password);
+    // We should not trim passwords normally because spaces are valid in passwords, 
+    // but the user might have trailing spaces accidentally in the form or from autocomplete
+    // Let's try exact first, then fallback to trimmed if exact fails
+    let isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch && password.trim() !== password) {
+      isMatch = await bcrypt.compare(password.trim(), user.password);
+    }
+    
+    // Fallback for old unhashed passwords
+    if (!isMatch && (password === user.password || password.trim() === user.password)) {
+      isMatch = true;
+      // Optionally update hash in background here, but just logging/allowing for now
+    }
+
     if (!isMatch) {
       return res.status(401).json({ error: 'Incorrect password' });
     }
@@ -303,15 +319,23 @@ app.post('/api/auth/signup', async (req, res) => {
   if (!password) {
     return res.status(400).json({ error: 'Password is required' });
   }
+
+  const cleanName = name ? name.trim() : '';
+  const cleanPhone = phone ? phone.trim() : null;
+  const rawPassword = password;
+
   try {
-    // Check if user exists
-    let query = supabase.from('users').select('*').eq('phone', phone);
+    // Check if user exists by phone
+    if (!cleanPhone) {
+        return res.status(400).json({ error: 'Phone is required' });
+    }
+    const query = supabase.from('users').select('*').eq('phone', cleanPhone);
     
     const { data: users, error: fetchError } = await query;
     if (fetchError) throw fetchError;
     
     const existingUser = users && users.length > 0 ? users[0] : null;
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(rawPassword, 10);
     
     if (existingUser) {
       if (existingUser.password) {
@@ -319,21 +343,21 @@ app.post('/api/auth/signup', async (req, res) => {
       } else {
         // Exists with NULL password -> update
         const { error: updateError } = await supabase.from('users').update({
-          name: name || existingUser.name,
+          name: cleanName || existingUser.name,
+          phone: cleanPhone || existingUser.phone,
           password: hashedPassword,
           last_seen: new Date().toISOString()
         }).eq('id', existingUser.id);
         
         if (updateError) throw updateError;
         
-        return res.json({ ...existingUser, name: name || existingUser.name, password: 'hashed' });
+        return res.json({ ...existingUser, name: cleanName || existingUser.name, password: 'hashed' });
       }
     } else {
       // Create new
       const newUser = {
-        name,
-        email: null,
-        phone: phone || null,
+        name: cleanName,
+        phone: cleanPhone,
         password: hashedPassword,
         ip_history: [],
         total_spent: 0,
@@ -407,7 +431,6 @@ app.post('/api/orders', async (req, res) => {
         status: status,
         paymentMethod: paymentMethod,
         customer_name: customer.name,
-        customer_email: null,
         customer_phone: customer.phone,
         customer_whatsapp: customer.whatsapp || customer.phone,
         customer_last4: customer.last4 || '',
@@ -495,7 +518,6 @@ app.get('/api/orders', async (req, res) => {
       paymentMethod: order.paymentMethod,
       customer: {
         name: order.customer_name,
-        email: order.customer_email,
         phone: order.customer_phone,
         whatsapp: order.customer_whatsapp || order.customer_phone,
         last4: order.customer_last4 || ''
@@ -524,8 +546,8 @@ app.get('/api/logs', async (req, res) => {
       .limit(50);
     
     if (error) {
-      // Check for 'relation does not exist' error (Postgres 42P01)
-      if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+      // Check for 'relation does not exist' error (Postgres 42P01) or schema cache issue
+      if (error.code === '42P01' || (error.message && (error.message.includes('does not exist') || error.message.includes('schema cache')))) {
         return res.json([]); 
       }
       throw error;
@@ -537,7 +559,11 @@ app.get('/api/logs', async (req, res) => {
   }
 });
 
+let hasSystemLogsTable = true;
+
 app.post('/api/logs', async (req, res) => {
+  if (!hasSystemLogsTable) return res.json({ success: true }); // Silently skip if table is confirmed missing
+
   const { type, title, message, detail, metadata } = req.body;
   try {
     const { error } = await supabase.from('system_logs').insert({
@@ -550,7 +576,12 @@ app.post('/api/logs', async (req, res) => {
     });
 
     if (error) {
-      console.warn('DB Log failed (table might not exist):', error.message);
+      if (error.code === '42P01' || (error.message && (error.message.includes('does not exist') || error.message.includes('schema cache')))) {
+        console.warn('System logs table missing. Disabling further log attempts.');
+        hasSystemLogsTable = false;
+      } else {
+        console.warn('DB Log failed:', error.message);
+      }
     }
     
     res.json({ success: true });

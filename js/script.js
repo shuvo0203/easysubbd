@@ -234,7 +234,6 @@ function setupNewsletter() {
         try {
             const newUser = { 
                 name: 'Newsletter', 
-                email: null,
                 phone: phone, 
                 password: 'newsletter_user_' + Math.random().toString(36).substr(2, 5) 
             };
@@ -312,8 +311,8 @@ async function initData() {
         }
         
         // Fetch orders ONLY if user is logged in
-        if (currentUser && currentUser.email) {
-            const userOrders = await fetchItem(`/api/orders?email=${encodeURIComponent(currentUser.email)}`);
+        if (currentUser && currentUser.phone) {
+            const userOrders = await fetchItem(`/api/orders?phone=${encodeURIComponent(currentUser.phone)}`);
             if (userOrders && Array.isArray(userOrders)) {
                 orders = userOrders;
                 localStorage.setItem('orders', JSON.stringify(orders));
@@ -698,7 +697,7 @@ function renderCheckoutPage() {
         const nameEl = document.getElementById('customer-name');
         const contactEl = document.getElementById('customer-contact');
         if (nameEl) nameEl.value = currentUser.name || '';
-        if (contactEl) contactEl.value = currentUser.email || currentUser.phone || '';
+        if (contactEl) contactEl.value = currentUser.phone || '';
         
         // Hide create account options if already logged in
         const createAccSection = document.querySelector('#create-account-checkbox')?.closest('.pb-6');
@@ -1666,12 +1665,11 @@ async function handleCheckout(e) {
     }
 
     if (!contact) {
-        showToast('Please provide your WhatsApp number or Email address.', 'error');
+        showToast('Please provide your WhatsApp number.', 'error');
         return;
     }
 
     let phone = contact;
-    let email = null;
 
     if (createAccount && !password) {
         showToast('Please set a password for your new account.', 'error');
@@ -1735,7 +1733,7 @@ async function handleCheckout(e) {
                 else if (newCount >= 2) tag = 'returning';
                 
                 const updateData = {
-                    id: existingUser.id, email: existingUser.email, phone: existingUser.phone,
+                    id: existingUser.id, phone: existingUser.phone,
                     ip_history: ipHistory, order_count: newCount, total_spent: newSpent,
                     customer_tag: tag, last_seen: new Date().toISOString()
                 };
@@ -1760,7 +1758,7 @@ async function handleCheckout(e) {
             } else {
                 // Create user if not exists
                 const newUserPayload = {
-                    name, email, phone, password: (createAccount ? password : null),
+                    name, phone, password: (createAccount ? password : null),
                     ip_history: [ip], order_count: 1, total_spent: totalPrice,
                     customer_tag: 'new', first_seen: new Date().toISOString(), last_seen: new Date().toISOString()
                 };
@@ -1798,7 +1796,6 @@ async function handleCheckout(e) {
         customer: {
             name: name,
             phone: phone,
-            email: email,
             whatsapp: phone,
             last4: last4
         },
@@ -1936,7 +1933,6 @@ async function handleAuth(e) {
     const name = nameEl ? nameEl.value : '';
 
     let phone = identifier;
-    let email = null;
 
     if (submitBtn) {
         submitBtn.disabled = true;
@@ -1949,7 +1945,7 @@ async function handleAuth(e) {
             const res = await fetch('/api/auth/signup', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ name, email, phone, password })
+                body: JSON.stringify({ name, phone, password })
             });
 
             if (!res.ok) {
@@ -1990,7 +1986,9 @@ async function handleAuth(e) {
         updateAuthUI();
         closeLogin();
     } catch (err) {
-        console.error('Auth error:', err);
+        if (err.message !== 'Incorrect password' && err.message !== 'Account not found' && err.message !== 'Account already exists. Please login.') {
+            console.error('Auth error:', err);
+        }
         showToast(err.message || 'Authentication failed', 'error');
     } finally {
         if (submitBtn) {
@@ -2082,17 +2080,15 @@ function openAccount() {
     const orderCount = document.getElementById('account-order-count');
 
     const editName = document.getElementById('edit-account-name');
-    const editEmail = document.getElementById('edit-account-email');
     const editPhone = document.getElementById('edit-account-phone');
 
     if (currentUser) {
         if (nameDisplay) nameDisplay.textContent = currentUser.name;
-        if (emailDisplay) emailDisplay.textContent = currentUser.email || currentUser.phone || '';
+        if (emailDisplay) emailDisplay.textContent = currentUser.phone || '';
         if (avatarLarge) avatarLarge.textContent = currentUser.name.charAt(0);
         if (orderCount) orderCount.textContent = orders.length;
         
         if (editName) editName.value = currentUser.name || '';
-        if (editEmail) editEmail.value = currentUser.email || '';
         if (editPhone) editPhone.value = currentUser.phone || '';
 
         renderAccountOrders();
@@ -2556,8 +2552,7 @@ async function fireAbandonedCheckout(candidate) {
             paymentMethod: 'Not Selected',
             customer: {
                 name: 'Abandoned',
-                phone: phone,
-                email: null
+                phone: phone
             }
         };
 
