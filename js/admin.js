@@ -531,10 +531,23 @@ async function initAdminApp() {
 document.addEventListener('DOMContentLoaded', initAdminApp);
 
 async function initAdminData() {
+    const fetchWithRetry = async (url, options = {}, retries = 3) => {
+        for (let i = 0; i < retries; i++) {
+            try {
+                const res = await fetch(url, options);
+                if (res.ok) return res;
+                if (res.status === 404) return res; // Don't retry 404
+            } catch (e) {
+                if (i === retries - 1) throw e;
+                await new Promise(r => setTimeout(r, 1500 * (i + 1))); // Exponential backoff
+            }
+        }
+    };
+
     try {
-        updateFuckingStatus('FETCHING', 'LOADING', 'GET /api/products');
-        const prodRes = await fetch('/api/products');
-        if (prodRes.ok) {
+        updateFuckingStatus('FETCHING', 'LOADING', 'CONNECTING...');
+        const prodRes = await fetchWithRetry('/api/products');
+        if (prodRes && prodRes.ok) {
             const data = await prodRes.json();
             if (Array.isArray(data)) {
                 PRODUCTS = data;
@@ -542,19 +555,18 @@ async function initAdminData() {
         }
         updateFuckingStatus('IDLE', 'SYNCED', 'READY');
 
-        const orderRes = await fetch('/api/orders');
-        if (orderRes.ok) {
+        const orderRes = await fetchWithRetry('/api/orders');
+        if (orderRes && orderRes.ok) {
             const data = await orderRes.json();
             if (Array.isArray(data)) {
                 ORDERS = data;
             }
         }
 
-        const sliderRes = await fetch('/api/slider');
-        if (sliderRes.ok) {
+        const sliderRes = await fetchWithRetry('/api/slider');
+        if (sliderRes && sliderRes.ok) {
             const data = await sliderRes.json();
             if (Array.isArray(data)) {
-                // Extract size from URL if present for sliders
                 SLIDER_IMAGES = data.map(s => {
                     const url = new URL(s.url, window.location.origin);
                     const size = url.searchParams.get('sz');
@@ -563,8 +575,8 @@ async function initAdminData() {
             }
         }
 
-        const usersRes = await fetch('/api/users');
-        if (usersRes.ok) {
+        const usersRes = await fetchWithRetry('/api/users');
+        if (usersRes && usersRes.ok) {
             const data = await usersRes.json();
             if (Array.isArray(data)) {
                 USERS = data;
@@ -585,8 +597,15 @@ async function initAdminData() {
         LOCAL_SLIDER_IMAGES = JSON.parse(JSON.stringify(SLIDER_IMAGES));
 
     } catch (e) {
-        console.error('API fetch failed:', e);
-        updateFuckingStatus('IDLE', 'ERROR', 'INIT FAILED: ' + e.message, true);
+        if (e.message.includes('fetch')) {
+            console.warn('Network issue during init, retrying might solve it later.');
+            updateFuckingStatus('IDLE', 'OFFLINE', 'SERVER WAKING UP...', true);
+            // Optionally try again automatically after some time
+            setTimeout(initAdminData, 5000);
+        } else {
+            console.error('API fetch failed:', e);
+            updateFuckingStatus('IDLE', 'ERROR', 'INIT FAILED: ' + e.message, true);
+        }
     }
 }
 

@@ -415,7 +415,7 @@ async function updateUploadStats() {
     const img = await getCachedImage(source);
     const compressed = await fastCompress(img, targetKB, webp, currentUploadFile.name);
     
-    statsEl.textContent = `Actual output: ${(compressed.size/1024).toFixed(1)} KB`;
+    statsEl.textContent = `Target: ${targetKB}KB → Actual output: ${(compressed.size/1024).toFixed(1)}KB`;
 }
 
 document.getElementById('storage-upload-form').addEventListener('submit', async (e) => {
