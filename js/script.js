@@ -267,12 +267,9 @@ function populateCategoryFilter() {
 }
 
 async function initData() {
-    // Load from localStorage immediately
-    const savedSlider = JSON.parse(localStorage.getItem('slider'));
-    if (savedSlider && savedSlider.length > 0) {
-        SLIDER_POSTERS = savedSlider;
-        renderSlider(); // Render immediately
-    }
+    // Initial state: don't render from local storage immediately if we want to show skeletons
+    // But we can check if we have data to avoid empty screens if offline
+    const hasCache = localStorage.getItem('products') || localStorage.getItem('slider');
 
     const fetchItem = async (url) => {
         try {
@@ -286,6 +283,10 @@ async function initData() {
     };
 
     try {
+        // Wait for a small amount of time to allow skeletons to be visible
+        // (optional, but requested behavior implies being able to see them)
+        await new Promise(resolve => setTimeout(resolve, 800));
+
         const [products, categories, slider] = await Promise.all([
             fetchItem('/api/products'),
             fetchItem('/api/categories'),
@@ -324,34 +325,22 @@ async function initData() {
 
     } catch (e) {
         console.warn('API sync failed, using local storage:', e);
+        // If sync failed, fallback to local storage / defaults
+        if (!hasCache) {
+            PRODUCTS = DEFAULT_PRODUCTS;
+            SLIDER_POSTERS = DEFAULT_SLIDER_POSTERS;
+        }
+        renderSlider();
+        renderProducts();
     }
 
     IS_DATA_LOADED = true;
     document.dispatchEvent(new CustomEvent('dataLoaded', { detail: { products: PRODUCTS } }));
-
-    if (PRODUCTS.length === 0) {
-        const savedProducts = JSON.parse(localStorage.getItem('products'));
-        if (savedProducts && savedProducts.length > 0) PRODUCTS = savedProducts;
-        else PRODUCTS = DEFAULT_PRODUCTS;
-    }
-
-    if (CATEGORIES.length === 0) {
-        const savedCategories = JSON.parse(localStorage.getItem('categories'));
-        if (savedCategories && savedCategories.length > 0) CATEGORIES = savedCategories;
-        else CATEGORIES = DEFAULT_CATEGORIES;
-    }
     
-    // Only render if not already rendered
-    if (SLIDER_POSTERS.length === 0 || (SLIDER_POSTERS.length === 2 && SLIDER_POSTERS[0].id === 1 && SLIDER_POSTERS[0].url.includes('picsum'))) {
-        // This case handles if nothing was in localStorage or server
-        SLIDER_POSTERS = [];
-        renderSlider();
-    }
-
     renderCategories();
-    renderProducts();
+    // Products and Slider already rendered in the try/catch blocks above if successful
 
-    // Poll for slider updates every 60 seconds (optimized from 10s)
+    // Poll for slider updates every 60 seconds
     setInterval(async () => {
         try {
             const sliderRes = await fetch('/api/slider?t=' + Date.now());
@@ -364,7 +353,6 @@ async function initData() {
                 }
             }
         } catch (e) {
-            // Silently fail on polling errors to avoid console spam during server restarts
         }
     }, 60000);
 }
@@ -401,7 +389,7 @@ const SLIDER_DURATION = 8000; // 8 seconds
 function renderSlider() {
     if (!heroSlider) return;
     if (SLIDER_POSTERS.length === 0) {
-        heroSlider.innerHTML = '';
+        // Keep skeleton if no posters and not specifically cleared
         return;
     }
 
@@ -1228,11 +1216,15 @@ window.incrementViewCount = function(productId) {
 };
 
 function renderProducts(filter = null) {
+    if (!productGrid || !topPicksGrid) return;
+
     // Determine Top Picks
     let topPicks = PRODUCTS.filter(p => p.section === 'top_picks').sort((a,b) => (a.order_index || 0) - (b.order_index || 0));
     
     // Determine All Products
     let allProducts = PRODUCTS.filter(p => p.section !== 'top_picks').sort((a,b) => (a.order_index || 0) - (b.order_index || 0));
+
+    if (PRODUCTS.length === 0) return;
 
     // Reusable rendering function
     const generateProductHTML = (product) => {
