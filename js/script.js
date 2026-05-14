@@ -283,7 +283,14 @@ async function initData() {
 
     const fetchItem = async (url) => {
         try {
-            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
+            
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), {
+                signal: controller.signal
+            });
+            clearTimeout(timeoutId);
+            
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return await res.json();
         } catch (e) {

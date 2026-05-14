@@ -4,9 +4,22 @@ const SUPABASE_URL = 'https://afbheddhzalracgsekli.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_zbwrFdZFbViG-hPb0_ZOBg_NzUe-hUH'; 
 
 // Initialize the real Supabase SDK client for Admin panel
-const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-// Overwrite the global supabase object from api-mock.js for admin operations
-window.supabase = sb;
+let sb = null;
+try {
+    sb = (window.supabase && typeof window.supabase.createClient === 'function') ? 
+         window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : 
+         null;
+} catch (e) {
+    console.error('Supabase initialization error in admin.js:', e);
+}
+
+// Overwrite the global supabase object from api-mock.js for admin operations if client created
+if (sb) {
+    window.supabase = sb;
+} else {
+    console.warn('Using mock supabase for admin operations');
+    sb = window.supabase;
+}
 
 // Fucking Status API
 const CF_ACCOUNT_ID = 'ff1c7812f0636e356f77fd908b1da29c';
@@ -534,7 +547,12 @@ async function initAdminData() {
     const fetchWithRetry = async (url, options = {}, retries = 3) => {
         for (let i = 0; i < retries; i++) {
             try {
-                const res = await fetch(url, options);
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 10000); 
+                
+                const res = await fetch(url, { ...options, signal: controller.signal });
+                clearTimeout(timeoutId);
+                
                 if (res.ok) return res;
                 if (res.status === 404) return res; // Don't retry 404
             } catch (e) {
