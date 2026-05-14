@@ -583,6 +583,9 @@ async function initAdminData() {
             }
         }
 
+        // Fetch version stats
+        renderVersionStats();
+
         // Fallback to defaults only if still empty
         if (PRODUCTS.length === 0) PRODUCTS = DEFAULT_PRODUCTS;
         
@@ -717,6 +720,44 @@ function setupAdminEventListeners() {
         });
     }
 
+    // Version Release Form Listener
+    const releaseForm = document.getElementById('release-version-form');
+    if (releaseForm) {
+        releaseForm.onsubmit = async (e) => {
+            e.preventDefault();
+            const version = document.getElementById('new-version-number').value;
+            const changelog = document.getElementById('new-version-changelog').value;
+
+            const submitBtn = releaseForm.querySelector('button[type="submit"]');
+            const originalText = submitBtn.textContent;
+            submitBtn.textContent = 'Releasing...';
+            submitBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/app-versions', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ version, changelog })
+                });
+
+                if (res.ok) {
+                    alert(`Version ${version} released successfully!`);
+                    closeReleaseVersionModal();
+                    renderVersionStats();
+                    logger.log('VERSION_RELEASED', `Successfully released ${version} to all devices.`, 'green', 'SYSTEM');
+                } else {
+                    throw new Error(await res.text());
+                }
+            } catch (error) {
+                alert('Release failed: ' + error.message);
+                logger.log('VERSION_RELEASE_ERROR', error.message, 'red', 'SYSTEM');
+            } finally {
+                submitBtn.textContent = originalText;
+                submitBtn.disabled = false;
+            }
+        };
+    }
+
     const sImageUpload = document.getElementById('s-image-upload');
     if (sImageUpload) {
         sImageUpload.addEventListener('change', async (e) => {
@@ -732,20 +773,6 @@ function setupAdminEventListeners() {
             }
         });
     }
-
-async function fetchImageSize(url) {
-    if (!url || !url.startsWith('http')) return '';
-    try {
-        const response = await fetch(url, { method: 'HEAD' });
-        if (response.ok) {
-            const size = response.headers.get('content-length');
-            if (size) return formatFileSize(parseInt(size));
-        }
-    } catch (e) {
-        console.warn('CORS or Network error while fetching image size:', e);
-    }
-    return '';
-}
 
     // Modal Image Preview Listeners
     const pImageInput = document.getElementById('p-image');
@@ -856,6 +883,56 @@ async function fetchImageSize(url) {
                 await refreshAdminData();
             }
         };
+    }
+}
+
+async function fetchImageSize(url) {
+    if (!url || !url.startsWith('http')) return '';
+    try {
+        const response = await fetch(url, { method: 'HEAD' });
+        if (response.ok) {
+            const size = response.headers.get('content-length');
+            if (size) return formatFileSize(parseInt(size));
+        }
+    } catch (e) {
+        console.warn('CORS or Network error while fetching image size:', e);
+    }
+    return '';
+}
+
+// --- Version Management Helpers ---
+window.openReleaseVersionModal = function() {
+    const liveVerEl = document.getElementById('current-live-version');
+    if (!liveVerEl) return;
+    const latestVerStr = liveVerEl.textContent.replace('v', '');
+    const latestNum = parseFloat(latestVerStr) || 1.0;
+    document.getElementById('new-version-number').value = (latestNum + 0.1).toFixed(1);
+    document.getElementById('release-version-modal').classList.remove('hidden');
+    safeCreateIcons();
+}
+
+window.closeReleaseVersionModal = function() {
+    document.getElementById('release-version-modal').classList.add('hidden');
+}
+
+async function renderVersionStats() {
+    const liveVerEl = document.getElementById('current-live-version');
+    if (!liveVerEl) return;
+
+    try {
+        const statsRes = await fetch('/api/device-sessions/stats');
+        const stats = await statsRes.json();
+        
+        const verRes = await fetch('/api/app-versions/latest');
+        const latestInfo = await verRes.json();
+
+        liveVerEl.textContent = `v${latestInfo.version}`;
+        document.getElementById('last-version-date').textContent = latestInfo.released_at ? `Released: ${new Date(latestInfo.released_at).toLocaleDateString()}` : 'No releases yet';
+        document.getElementById('stats-total-devices').textContent = stats.total || 0;
+        document.getElementById('stats-updated-devices').textContent = stats.upToDate || 0;
+        document.getElementById('stats-outdated-devices').textContent = stats.outdated || 0;
+    } catch (e) {
+        console.warn('Failed to load version stats:', e);
     }
 }
 
@@ -2074,6 +2151,8 @@ function renderAdminDashboard() {
     const statsContainer = document.getElementById('admin-dashboard-stats');
     const contentContainer = document.getElementById('admin-dashboard-content');
     if (!statsContainer || !contentContainer) return;
+
+    renderVersionStats();
 
     const today = new Date();
     today.setHours(0,0,0,0);
