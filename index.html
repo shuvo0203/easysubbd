@@ -4,40 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Premium Digital Subscriptions</title>
-    <!-- Resource Hints -->
-    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
-    <link rel="dns-prefetch" href="https://unpkg.com">
-    <link rel="dns-prefetch" href="https://connect.facebook.net">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="/css/style.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-
-    <!-- Critical Inline CSS -->
-    <style>
-        body { background-color: #000; color: #f4f4f5; font-family: 'Inter', sans-serif; margin: 0; }
-        .skeleton { background: #1a1a1a; }
-        nav { height: 64px; }
-        .product-card { min-height: 380px; }
-        .skeleton-card { min-height: 380px; }
-        .flex { display: flex; }
-        .grid { display: grid; }
-        @media (min-width: 1024px) {
-            .lg\:grid-cols-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-            .lg\:grid-cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-        }
-    </style>
-
-    <script src="https://cdn.tailwindcss.com" defer></script>
-    <script src="https://unpkg.com/lucide@latest" defer></script>
-    <link rel="stylesheet" href="/css/style.css">
-    
-    <!-- Optimized Google Fonts -->
-    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-    <noscript>
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap">
-    </noscript>
-
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <!-- Meta Pixel Code -->
-    <script async>
+    <script>
     !function(f,b,e,v,n,t,s)
     {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
     n.callMethod.apply(n,arguments):n.queue.push(arguments)};
@@ -54,7 +28,6 @@
     /></noscript>
     <!-- End Meta Pixel Code -->
     <script>
-        window.tailwind = window.tailwind || {};
         tailwind.config = {
             theme: {
                 extend: {
@@ -150,8 +123,7 @@
         <!-- Hero Section -->
         <section class="relative aspect-[3/1] overflow-hidden bg-zinc-950 group">
             <div id="hero-slider" class="absolute inset-0">
-                <!-- Hero Skeleton -->
-                <div id="hero-skeleton" class="skeleton absolute inset-0 z-20"></div>
+                <!-- Slides will be injected by JS -->
             </div>
             
             <!-- Navigation Arrows -->
@@ -183,43 +155,7 @@
                 </div>
                 <!-- Desktop 4 cols, Mobile 2 cols. -->
                 <div id="top-picks-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
-                    <!-- Top Picks Skeletons -->
-                    <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                        <div class="skeleton aspect-square rounded-xl"></div>
-                        <div class="space-y-2">
-                            <div class="skeleton h-4 w-3/4"></div>
-                            <div class="skeleton h-4 w-1/2"></div>
-                        </div>
-                        <div class="skeleton h-4 w-1/4 mt-2"></div>
-                        <div class="skeleton h-10 w-full mt-auto"></div>
-                    </div>
-                    <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                        <div class="skeleton aspect-square rounded-xl"></div>
-                        <div class="space-y-2">
-                            <div class="skeleton h-4 w-3/4"></div>
-                            <div class="skeleton h-4 w-1/2"></div>
-                        </div>
-                        <div class="skeleton h-4 w-1/4 mt-2"></div>
-                        <div class="skeleton h-10 w-full mt-auto"></div>
-                    </div>
-                    <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                        <div class="skeleton aspect-square rounded-xl"></div>
-                        <div class="space-y-2">
-                            <div class="skeleton h-4 w-3/4"></div>
-                            <div class="skeleton h-4 w-1/2"></div>
-                        </div>
-                        <div class="skeleton h-4 w-1/4 mt-2"></div>
-                        <div class="skeleton h-10 w-full mt-auto"></div>
-                    </div>
-                    <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                        <div class="skeleton aspect-square rounded-xl"></div>
-                        <div class="space-y-2">
-                            <div class="skeleton h-4 w-3/4"></div>
-                            <div class="skeleton h-4 w-1/2"></div>
-                        </div>
-                        <div class="skeleton h-4 w-1/4 mt-2"></div>
-                        <div class="skeleton h-10 w-full mt-auto"></div>
-                    </div>
+                    <!-- Top Picks will be injected by JS -->
                 </div>
             </div>
         </section>
@@ -246,79 +182,7 @@
                     <!-- Products Grid -->
                     <div class="flex-1">
                         <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-                            <!-- Product Grid Skeletons (8 cards) -->
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
-                            <div class="skeleton-card p-4 bg-zinc-900/50 border border-white/5 rounded-2xl flex flex-col gap-4">
-                                <div class="skeleton aspect-square rounded-xl"></div>
-                                <div class="space-y-2">
-                                    <div class="skeleton h-4 w-3/4"></div>
-                                    <div class="skeleton h-4 w-1/2"></div>
-                                </div>
-                                <div class="skeleton h-4 w-1/4 mt-2"></div>
-                                <div class="skeleton h-10 w-full mt-auto"></div>
-                            </div>
+                            <!-- All Products will be injected by JS -->
                         </div>
                     </div>
 

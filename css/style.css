@@ -1,1 +1,223 @@
-:root{--primary:#2563eb;--zinc-950:#09090b;--zinc-900:#18181b;--zinc-800:#27272a;--zinc-700:#3f3f46;--zinc-600:#52525b}html{scroll-behavior:smooth;background-color:var(--zinc-950)}body{overflow-x:hidden;background-color:var(--zinc-950);color:#f4f4f5;user-select:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none}img{pointer-events:none;-webkit-user-drag:none}::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:var(--zinc-950)}::-webkit-scrollbar-thumb{background:var(--zinc-800);border-radius:10px}::-webkit-scrollbar-thumb:hover{background:var(--zinc-700)}#hero-slider .slide{flex:0 0 100%;width:100%}.faq-item.active .faq-answer{max-height:500px;padding-bottom:20px;opacity:1}.faq-answer{max-height:0;overflow:hidden;opacity:0;transition:all .5s cubic-bezier(.4,0,.2,1)}@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}@keyframes fadeInUp{from{opacity:0;transform:translateY(30px)}to{opacity:1;transform:translateY(0)}}.animate-fade-in{animation:fadeIn .8s cubic-bezier(.4,0,.2,1) forwards}.animate-fade-in-up{opacity:0;animation:fadeInUp .8s cubic-bezier(.4,0,.2,1) forwards}.slider-item.active .slide-content{transform:translateY(0);opacity:1}.slider-item.active img{transform:scale(1.05)}.slider-item img{transition:transform 10s linear}#hero-slider .slide.active .animate-fade-in-up{animation:fadeInUp .8s cubic-bezier(.4,0,.2,1) forwards}.product-card{transition:all .4s cubic-bezier(.4,0,.2,1);border:2px solid #fff!important}.product-card:hover{transform:translateY(-8px);box-shadow:0 20px 40px rgba(0,0,0,.4);border-color:#2563eb}.variant-btn.active{background-color:var(--primary);color:#fff;border-color:var(--primary)}.category-card:hover{transform:translateY(-4px);background-color:rgba(37,99,235,.05)}#cart-sidebar,#filter-modal,#login-modal,#mobile-menu,#search-overlay,#status-modal{transition:opacity .3s ease}#filter-modal:not(.hidden),#login-modal:not(.hidden),#search-overlay:not(.hidden),#status-modal:not(.hidden){display:block;animation:fadeInModal .3s ease forwards}@keyframes fadeInModal{from{opacity:0}to{opacity:1}}input[type=email],input[type=number],input[type=password],input[type=text],textarea{color:#fff}input::placeholder{color:#52525b}.glass{background:rgba(24,24,27,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}.line-clamp-1{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}.line-clamp-2{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.custom-scrollbar::-webkit-scrollbar{width:4px}.custom-scrollbar::-webkit-scrollbar-thumb{background:#3f3f46}.animate-slide-in{animation:slideIn .4s cubic-bezier(.4,0,.2,1) forwards}@keyframes slideIn{from{opacity:0;transform:translateX(20px)}to{opacity:1;transform:translateX(0)}}@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}.skeleton{background:linear-gradient(90deg,#1a1a1a 25%,#2a2a2a 50%,#1a1a1a 75%);background-size:200% 100%;animation:shimmer 1.5s infinite linear;border-radius:8px}.custom-range::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;background:#10b981;border-radius:50%;cursor:pointer;border:3px solid #18181b;box-shadow:0 0 15px rgba(16,185,129,.4);transition:all .2s}.custom-range::-webkit-slider-thumb:hover{transform:scale(1.2)}
+/* EasySub - Premium Dark Theme Styles */
+
+:root {
+    --primary: #2563eb;
+    --zinc-950: #09090b;
+    --zinc-900: #18181b;
+    --zinc-800: #27272a;
+    --zinc-700: #3f3f46;
+    --zinc-600: #52525b;
+}
+
+html {
+    scroll-behavior: smooth;
+    background-color: var(--zinc-950);
+}
+
+body {
+    overflow-x: hidden;
+    background-color: var(--zinc-950);
+    color: #f4f4f5;
+    user-select: none;
+    -webkit-user-select: none;
+    -moz-user-select: none;
+    -ms-user-select: none;
+}
+
+img {
+    pointer-events: none;
+    -webkit-user-drag: none;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--zinc-950);
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--zinc-800);
+    border-radius: 10px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: var(--zinc-700);
+}
+
+/* Slider */
+#hero-slider .slide {
+    flex: 0 0 100%;
+    width: 100%;
+}
+
+@media (max-width: 768px) {
+    #hero-slider .slide {
+    }
+}
+
+/* FAQ Accordion */
+.faq-item.active .faq-answer {
+    max-height: 500px;
+    padding-bottom: 20px;
+    opacity: 1;
+}
+
+.faq-answer {
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: all 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Animations */
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-fade-in-up {
+    opacity: 0;
+    animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Slider Active State Animations */
+.slider-item.active .slide-content {
+    transform: translateY(0);
+    opacity: 1;
+}
+
+.slider-item.active img {
+    transform: scale(1.05);
+}
+
+.slider-item img {
+    transition: transform 10s linear;
+}
+
+#hero-slider .slide.active .animate-fade-in-up {
+    animation: fadeInUp 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+/* Product Card Hover Effects */
+.product-card {
+    transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.product-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 20px 40px rgba(0,0,0,0.4);
+    border-color: #2563eb;
+}
+
+/* White border for products as requested */
+.product-card {
+    border: 2px solid white !important;
+}
+
+/* Variant Selection */
+.variant-btn.active {
+    background-color: var(--primary);
+    color: white;
+    border-color: var(--primary);
+}
+
+/* Category Card Hover */
+.category-card:hover {
+    transform: translateY(-4px);
+    background-color: rgba(37, 99, 235, 0.05);
+}
+
+/* Modal Transitions */
+#login-modal, #filter-modal, #cart-sidebar, #mobile-menu, #status-modal, #search-overlay {
+    transition: opacity 0.3s ease;
+}
+
+#login-modal:not(.hidden), #filter-modal:not(.hidden), #status-modal:not(.hidden), #search-overlay:not(.hidden) {
+    display: block;
+    animation: fadeInModal 0.3s ease forwards;
+}
+
+@keyframes fadeInModal {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+/* Form Inputs */
+input[type="text"], input[type="email"], input[type="password"], input[type="number"], textarea {
+    color: white;
+}
+
+input::placeholder {
+    color: #52525b;
+}
+
+/* Glassmorphism for specific elements */
+.glass {
+    background: rgba(24, 24, 27, 0.8);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+}
+
+/* Utility */
+.line-clamp-1 {
+    display: -webkit-box;
+    -webkit-line-clamp: 1;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.line-clamp-2 {
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+/* Custom Scrollbar for sidebars */
+.custom-scrollbar::-webkit-scrollbar {
+    width: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-thumb {
+    background: #3f3f46;
+}
+
+/* Modal Animations */
+.animate-slide-in {
+    animation: slideIn 0.4s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes slideIn {
+    from { opacity: 0; transform: translateX(20px); }
+    to { opacity: 1; transform: translateX(0); }
+}
+
+/* Custom Range Input */
+.custom-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    background: #10b981;
+    border-radius: 50%;
+    cursor: pointer;
+    border: 3px solid #18181b;
+    box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+    transition: all 0.2s;
+}
+
+.custom-range::-webkit-slider-thumb:hover {
+    transform: scale(1.2);
+}

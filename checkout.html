@@ -451,6 +451,51 @@
     </div>
 
     <!-- Modals & Sidebars -->
+    <!-- Cart Sidebar -->
+    <div id="cart-sidebar" class="fixed inset-0 z-[100] hidden">
+        <div class="absolute inset-0 bg-black/80 backdrop-blur-sm cart-close"></div>
+        <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
+            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+                <h3 class="text-xl font-bold flex items-center gap-2">
+                    <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your Cart (<span id="cart-count-sidebar">0</span>)
+                </h3>
+                <button class="cart-close p-2 hover:bg-zinc-900 rounded-full transition-colors">
+                    <i data-lucide="x" class="w-6 h-6"></i>
+                </button>
+            </div>
+
+            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-6">
+                <!-- Cart items will be injected by JS -->
+            </div>
+
+            <div class="p-6 border-t border-zinc-900 space-y-4">
+                <div class="flex justify-between items-center">
+                    <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
+                    <span id="cart-total" class="text-2xl font-black text-primary">Tk 0</span>
+                </div>
+                <button id="go-to-checkout" class="w-full py-5 bg-primary text-white font-black uppercase tracking-widest rounded-2xl hover:bg-blue-700 transition-all shadow-xl shadow-primary/20">
+                    Checkout Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Search Overlay -->
+    <div id="search-overlay" class="fixed inset-0 z-[100] hidden bg-black/95 backdrop-blur-xl p-6">
+        <div class="max-w-4xl mx-auto pt-20">
+            <div class="flex justify-between items-center mb-12">
+                <h2 class="text-4xl font-black tracking-tighter italic">Search Services</h2>
+                <button id="search-close" class="p-2 hover:bg-zinc-900 rounded-full transition-colors"><i data-lucide="x" class="w-8 h-8"></i></button>
+            </div>
+            <div class="relative mb-12">
+                <i data-lucide="search" class="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-zinc-500"></i>
+                <input type="text" id="search-input" class="w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 pl-16 text-2xl focus:outline-none focus:border-primary transition-colors" placeholder="What are you looking for?">
+            </div>
+            <div id="search-results" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Search results will be injected by JS -->
+            </div>
+        </div>
+    </div>
 
     <!-- Mobile Menu Sidebar -->
     <div id="mobile-menu" class="fixed inset-0 z-[100] hidden">
