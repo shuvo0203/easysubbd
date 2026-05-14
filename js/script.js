@@ -215,7 +215,6 @@ async function initApp() {
     updateAuthUI();
     renderCheckoutSummary();
     setupEventListeners();
-    populateCategoryFilter();
     setupNewsletter();
 }
 
@@ -256,14 +255,6 @@ function setupNewsletter() {
             showToast('Something went wrong', 'error');
         }
     });
-}
-
-function populateCategoryFilter() {
-    const filterSelect = document.getElementById('category-filter');
-    if (!filterSelect) return;
-    
-    filterSelect.innerHTML = '<option value="">All Categories</option>' + 
-        CATEGORIES.map(cat => `<option value="${cat.name}">${cat.name}</option>`).join('');
 }
 
 async function initData() {
@@ -476,42 +467,6 @@ function startSliderAutoPlay() {
 }
 
 // --- Routing Logic ---
-function handleRouting() {
-    const path = window.location.pathname;
-    const mainView = document.getElementById('main-view');
-    if (!mainView) return;
-
-    if (path.startsWith('/product/')) {
-        const slug = path.split('/product/')[1].split('/')[0];
-        if (slug) {
-            renderProductDetail(slug);
-            return;
-        }
-    }
-    
-    if (path === '/checkout' || path === '/checkout.html') {
-        renderCheckoutPage();
-        return;
-    }
-    
-    // Default to home
-    if (mainView.innerHTML !== HOME_HTML && (path === '/' || path === '/index.html' || path === '')) {
-        mainView.innerHTML = HOME_HTML;
-        // Re-initialize home elements
-        heroSlider = document.getElementById('hero-slider');
-        productGrid = document.getElementById('product-grid');
-        topPicksGrid = document.getElementById('top-picks-grid');
-        faqContainer = document.getElementById('faq-container');
-        
-        renderSlider();
-        renderFAQs();
-        renderProducts();
-        populateCategoryFilter();
-        setupNewsletter();
-        safeCreateIcons();
-    }
-}
-
 function renderCheckoutPage() {
     const mainView = document.getElementById('main-view');
     if (!mainView) return;
@@ -1168,7 +1123,6 @@ function handleRouting() {
         renderSlider();
         renderFAQs();
         renderProducts();
-        populateCategoryFilter();
         setupNewsletter();
         safeCreateIcons();
         document.title = "EasySub | Premium Digital Subscriptions";
@@ -1242,7 +1196,7 @@ function renderProducts(filter = null) {
         const oldPrice = defaultVariant.oldPrice || product.oldPrice || 0;
         
         return `
-            <div class="product-card group relative flex h-full flex-col overflow-hidden rounded-2xl bg-zinc-950 border border-white/5 transition-all duration-500 hover:border-white/10 hover:shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:-translate-y-1">
+            <div class="product-card animate-fade-in group relative flex h-full flex-col overflow-hidden rounded-2xl bg-zinc-950 border border-white/5 transition-all duration-500 hover:border-white/10 hover:shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:-translate-y-1">
                 <a href="/product/${product.slug}" class="absolute inset-0 z-10" onclick="incrementViewCount('${product.id}');"></a>
                 
                 <!-- Image Section -->
@@ -1298,7 +1252,9 @@ function renderProducts(filter = null) {
 
         // Apply Sort
         if (currentSort === 'low') filtered.sort((a, b) => a.price - b.price);
-        if (currentSort === 'high') filtered.sort((a, b) => b.price - a.price);
+        else if (currentSort === 'high') filtered.sort((a, b) => b.price - a.price);
+        else if (currentSort === 'newest') filtered.sort((a, b) => b.id - a.id);
+        else if (currentSort === 'popular') filtered.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
 
         if (filtered.length === 0) {
             productGrid.innerHTML = `
@@ -2237,11 +2193,9 @@ function closeFilter() {
 function resetFilters() {
     const minEl = document.getElementById('min-price');
     const maxEl = document.getElementById('max-price');
-    const categoryEl = document.getElementById('category-filter');
     
     if (minEl) minEl.value = '';
     if (maxEl) maxEl.value = '';
-    if (categoryEl) categoryEl.value = '';
     
     filterState.minPrice = null;
     filterState.maxPrice = null;
@@ -2257,15 +2211,12 @@ function resetFilters() {
 function applyFilters() {
     const minEl = document.getElementById('min-price');
     const maxEl = document.getElementById('max-price');
-    const categoryEl = document.getElementById('category-filter');
     
     const min = minEl ? minEl.value : '';
     const max = maxEl ? maxEl.value : '';
-    const category = categoryEl ? categoryEl.value : '';
     
     filterState.minPrice = min ? parseInt(min) : null;
     filterState.maxPrice = max ? parseInt(max) : null;
-    filterState.category = category ? category : null;
     
     renderProducts(selectedCategory);
     closeFilter();
@@ -2373,8 +2324,9 @@ function handleSearch(query) {
 
     const filtered = PRODUCTS.filter(p => 
         p.name.toLowerCase().includes(query.toLowerCase()) || 
-        (p.description && p.description.toLowerCase().includes(query.toLowerCase()))
-    ).slice(0, 4);
+        (p.description && p.description.toLowerCase().includes(query.toLowerCase())) ||
+        (p.category && p.category.toLowerCase().includes(query.toLowerCase()))
+    ).slice(0, 8); // increased limit to 8
 
     if (filtered.length === 0) {
         resultsContainer.innerHTML = '<p class="text-zinc-500 text-sm italic col-span-2 text-center py-8">No results found for "' + query + '"</p>';
@@ -2382,14 +2334,14 @@ function handleSearch(query) {
     }
 
     resultsContainer.innerHTML = filtered.map(product => `
-        <a href="/product/${product.slug || product.id}" class="flex items-center gap-4 p-4 bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-primary transition-all group" onclick="closeSearch(); incrementViewCount('${product.id}')">
+        <a href="/product/${product.slug || product.id}" class="flex items-center gap-4 p-4 bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-primary transition-all group animate-fade-in" onclick="closeSearch(); incrementViewCount('${product.id}')">
             <img src="${product.image}" class="w-16 h-16 object-cover rounded-xl" alt="${product.name}" loading="lazy" decoding="async">
             <div class="flex-1 min-w-0">
                 <p class="text-xs text-primary font-bold uppercase tracking-widest mb-1">${product.category}</p>
-                <p class="text-sm font-bold truncate group-hover:text-primary transition-colors">${product.name}</p>
+                <p class="text-sm font-bold truncate group-hover:text-white text-zinc-300 transition-colors">${product.name}</p>
                 <p class="text-[10px] font-black text-white mt-1 uppercase tracking-widest">Tk ${product.price}</p>
             </div>
-            <i data-lucide="arrow-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-1 transition-transform"></i>
+            <i data-lucide="arrow-right" class="w-4 h-4 text-zinc-500 group-hover:translate-x-1 group-hover:text-primary transition-all"></i>
         </a>
     `).join('');
     
