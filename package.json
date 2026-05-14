@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "build": "echo 'Backend ready'",
+    "build": "node cache-buster.js && echo 'Build complete'",
     "lint": "echo 'No lint script configured'"
   },
   "dependencies": {
