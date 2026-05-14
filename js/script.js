@@ -117,10 +117,14 @@ const FAQS = [
     }
 ];
 
-let cart = JSON.parse(localStorage.getItem('cart')) || [];
-let orders = JSON.parse(localStorage.getItem('orders')) || [];
-let users = JSON.parse(localStorage.getItem('easysub_users')) || [];
-let currentUser = JSON.parse(localStorage.getItem('easysub_current_user')) || null;
+let cart = [];
+try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch(e) { console.warn('Corrupt cart data'); }
+let orders = [];
+try { orders = JSON.parse(localStorage.getItem('orders')) || []; } catch(e) { console.warn('Corrupt orders data'); }
+let users = [];
+try { users = JSON.parse(localStorage.getItem('easysub_users')) || []; } catch(e) { console.warn('Corrupt users data'); }
+let currentUser = null;
+try { currentUser = JSON.parse(localStorage.getItem('easysub_current_user')) || null; } catch(e) { console.warn('Corrupt user data'); }
 let currentSlide = 0;
 let selectedCategory = null;
 let selectedPaymentMethod = 'bkash';
@@ -162,8 +166,8 @@ async function reportSystemError(title, detail = '', metadata = {}) {
     const originalFetch = window.fetch;
     window.fetch = async function(...args) {
         const response = await originalFetch(...args);
-        if (args[0].toString().includes('/api/') && !response.ok && !args[0].toString().includes('/api/logs')) {
-            const url = args[0].toString();
+        const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? args[0].url : String(args[0]));
+        if (url.includes('/api/') && !response.ok && !url.includes('/api/logs')) {
             const status = response.status;
             if (typeof reportSystemError === 'function') {
                 reportSystemError(`API Error: ${status}`, `Endpoint: ${url}`, { status, url });
@@ -188,35 +192,46 @@ document.addEventListener('DOMContentLoaded', initApp);
 let HOME_HTML = '';
 
 async function initApp() {
-    const mainView = document.getElementById('main-view');
-    if (mainView && !HOME_HTML) HOME_HTML = mainView.innerHTML;
+    try {
+        const mainView = document.getElementById('main-view');
+        if (mainView && !HOME_HTML) HOME_HTML = mainView.innerHTML;
 
-    // Initialize DOM Elements
-    heroSlider = document.getElementById('hero-slider');
-    productGrid = document.getElementById('product-grid');
-    topPicksGrid = document.getElementById('top-picks-grid');
-    faqContainer = document.getElementById('faq-container');
-    cartItemsContainer = document.getElementById('cart-items');
-    cartCountElements = [document.getElementById('cart-count'), document.getElementById('cart-count-sidebar')];
-    cartTotalElement = document.getElementById('cart-total');
-    checkoutItemsContainer = document.getElementById('checkout-items');
-    checkoutTotalElement = document.getElementById('checkout-total');
-    orderListContainer = document.getElementById('order-list');
+        // Initialize DOM Elements
+        heroSlider = document.getElementById('hero-slider');
+        productGrid = document.getElementById('product-grid');
+        topPicksGrid = document.getElementById('top-picks-grid');
+        faqContainer = document.getElementById('faq-container');
+        cartItemsContainer = document.getElementById('cart-items');
+        cartCountElements = [document.getElementById('cart-count'), document.getElementById('cart-count-sidebar')];
+        cartTotalElement = document.getElementById('cart-total');
+        checkoutItemsContainer = document.getElementById('checkout-items');
+        checkoutTotalElement = document.getElementById('checkout-total');
+        orderListContainer = document.getElementById('order-list');
 
-    await initData();
-    checkAppVersion();
+        await initData();
+        
+        try {
+            checkAppVersion();
+        } catch (vErr) {
+            console.warn('Version check error:', vErr);
+        }
 
-    handleRouting();
-    window.addEventListener('popstate', handleRouting);
+        handleRouting();
+        window.addEventListener('popstate', handleRouting);
 
-    safeCreateIcons();
-    renderSlider();
-    renderFAQs();
-    updateCartUI();
-    updateAuthUI();
-    renderCheckoutSummary();
-    setupEventListeners();
-    setupNewsletter();
+        safeCreateIcons();
+        renderSlider();
+        renderFAQs();
+        updateCartUI();
+        updateAuthUI();
+        renderCheckoutSummary();
+        setupEventListeners();
+        setupNewsletter();
+    } catch (e) {
+        console.error('Critical initialization error:', e);
+        // Fallback: try to at least render what we can
+        handleRouting();
+    }
 }
 
 function setupNewsletter() {
@@ -2554,7 +2569,11 @@ async function checkAppVersion() {
     // 1. Generate or retrieve device ID
     let deviceId = localStorage.getItem(DEVICE_ID_KEY);
     if (!deviceId) {
-        deviceId = crypto.randomUUID ? crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+        try {
+            deviceId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
+        } catch (e) {
+            deviceId = Math.random().toString(36).substring(2) + Date.now().toString(36);
+        }
         localStorage.setItem(DEVICE_ID_KEY, deviceId);
     }
 
