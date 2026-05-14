@@ -60,7 +60,7 @@
 
     <!-- Top Bar -->
     <div class="bg-black py-2 border-b border-zinc-900 relative overflow-hidden">
-        <div class="container mx-auto px-4 text-center relative z-10">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl text-center relative z-10">
             <p class="text-[10px] md:text-sm font-bold text-emerald-500 tracking-wide">
                 Trusted by 10000+ Users
             </p>
@@ -69,7 +69,7 @@
 
     <!-- Header -->
     <header id="main-header" class="sticky top-0 left-0 right-0 z-50 transition-all duration-300 bg-black py-3 border-b border-zinc-900">
-        <div class="container mx-auto px-4 flex items-center justify-between gap-4">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl flex items-center justify-between gap-4">
             <div class="flex items-center">
                 <button id="menu-toggle" class="p-2 text-zinc-100 hover:bg-zinc-900 rounded-full transition-colors">
                     <i data-lucide="menu" class="w-6 h-6"></i>
@@ -121,21 +121,21 @@
         <div class="absolute top-[1000px] right-0 w-[600px] h-[600px] bg-purple-600/5 blur-[100px] rounded-full pointer-events-none -z-10"></div>
 
         <!-- Hero Section -->
-        <section class="relative aspect-[3/1] overflow-hidden bg-zinc-950 group">
+        <section class="relative aspect-[16/9] sm:aspect-[2/1] md:aspect-[3/1] overflow-hidden bg-zinc-950 group">
             <div id="hero-slider" class="absolute inset-0">
                 <!-- Slides will be injected by JS -->
             </div>
             
             <!-- Navigation Arrows -->
-            <button onclick="prevSlide()" class="absolute left-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-black/50 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-white/10 hover:scale-110 z-30">
-                <i data-lucide="chevron-left" class="w-6 h-6"></i>
+            <button onclick="prevSlide()" class="absolute left-2 md:left-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-12 md:h-12 bg-black/50 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-white/10 hover:scale-110 z-30">
+                <i data-lucide="chevron-left" class="w-4 h-4 md:w-6 md:h-6"></i>
             </button>
-            <button onclick="nextSlide()" class="absolute right-4 top-1/2 -translate-y-1/2 w-12 h-12 bg-black/50 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-white/10 hover:scale-110 z-30">
-                <i data-lucide="chevron-right" class="w-6 h-6"></i>
+            <button onclick="nextSlide()" class="absolute right-2 md:right-4 top-1/2 -translate-y-1/2 w-8 h-8 md:w-12 md:h-12 bg-black/50 backdrop-blur-md border border-white/10 rounded-full flex items-center justify-center text-white opacity-0 group-hover:opacity-100 transition-all hover:bg-white/10 hover:scale-110 z-30">
+                <i data-lucide="chevron-right" class="w-4 h-4 md:w-6 md:h-6"></i>
             </button>
 
             <!-- Dots -->
-            <div id="slider-dots" class="absolute bottom-8 left-1/2 -translate-x-1/2 flex gap-3 z-30">
+            <div id="slider-dots" class="absolute bottom-4 md:bottom-8 left-1/2 -translate-x-1/2 flex gap-2 md:gap-3 z-30">
                 <!-- Dots will be injected by JS -->
             </div>
 
@@ -143,8 +143,8 @@
 
         <!-- Top Picks -->
         <section id="top-picks" class="pt-16 pb-8 bg-black relative">
-            <div class="container mx-auto px-4">
-                <div class="flex items-center gap-4 mb-10">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+                <div class="flex items-center gap-4 mb-8 md:mb-10">
                     <div class="w-12 h-12 bg-blue-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-blue-600/20 transform -rotate-3">
                         <i data-lucide="star" class="w-6 h-6"></i>
                     </div>
@@ -154,16 +154,20 @@
                     </div>
                 </div>
                 <!-- Desktop 4 cols, Mobile 2 cols. -->
-                <div id="top-picks-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-4 md:gap-8">
-                    <!-- Top Picks will be injected by JS -->
+                <div id="top-picks-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 md:gap-8">
+                    <!-- Skeletons will be replaced by JS -->
+                    <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[250px] md:h-[300px] shimmer"></div>
+                    <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[250px] md:h-[300px] shimmer"></div>
+                    <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[250px] md:h-[300px] shimmer hidden lg:block"></div>
+                    <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[250px] md:h-[300px] shimmer hidden lg:block"></div>
                 </div>
             </div>
         </section>
 
         <!-- All Products -->
-        <section id="products" class="py-8 bg-black relative">
-            <div class="container mx-auto px-4">
-                <div class="flex items-center justify-between mb-10">
+        <section id="products" class="py-8 md:py-12 bg-black relative">
+            <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl">
+                <div class="flex items-center justify-between mb-8 md:mb-10">
                     <div class="flex items-center gap-4">
                         <div class="w-12 h-12 bg-purple-600 rounded-2xl flex items-center justify-center text-white shadow-lg shadow-purple-600/20 transform rotate-3">
                             <i data-lucide="shopping-bag" class="w-6 h-6"></i>
@@ -181,8 +185,14 @@
                 <div class="flex flex-col lg:flex-row gap-8">
                     <!-- Products Grid -->
                     <div class="flex-1">
-                        <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-8">
-                            <!-- All Products will be injected by JS -->
+                        <div id="product-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4 md:gap-8">
+                            <!-- Skeletons will be replaced by JS -->
+                            <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[300px] shimmer"></div>
+                            <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[300px] shimmer"></div>
+                            <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[300px] shimmer hidden lg:block"></div>
+                            <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[300px] shimmer hidden lg:block"></div>
+                            <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[300px] shimmer hidden lg:block"></div>
+                            <div class="rounded-2xl bg-zinc-900 border border-white/5 h-[300px] shimmer hidden lg:block"></div>
                         </div>
                     </div>
 
@@ -239,11 +249,11 @@
         </section>
 
         <!-- FAQ -->
-        <section id="faq" class="py-32 container mx-auto px-4 max-w-4xl relative">
+        <section id="faq" class="py-16 md:py-32 container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl relative">
             <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-600/5 blur-[100px] rounded-full pointer-events-none -z-10"></div>
-            <div class="text-center mb-16 space-y-4">
+            <div class="text-center mb-10 md:mb-16 space-y-4">
                 <span class="px-4 py-1.5 bg-zinc-900 text-zinc-400 text-[10px] font-black uppercase tracking-widest rounded-full border border-white/5">Support</span>
-                <h2 class="text-5xl font-black tracking-tighter">Got Questions?</h2>
+                <h2 class="text-4xl md:text-5xl font-black tracking-tighter">Got Questions?</h2>
                 <p class="text-zinc-500 text-sm">Everything you need to know.</p>
             </div>
             <div id="faq-container" class="space-y-4">
@@ -253,10 +263,10 @@
     </main>
 
     <!-- Footer -->
-    <footer class="bg-zinc-950 border-t border-white/5 pt-20 pb-10 relative overflow-hidden">
+    <footer class="bg-zinc-950 border-t border-white/5 pt-16 md:pt-20 pb-10 relative overflow-hidden">
         <div class="absolute top-0 left-1/2 -translate-x-1/2 w-full h-px bg-gradient-to-r from-transparent via-blue-500/50 to-transparent"></div>
-        <div class="container mx-auto px-6 relative z-10">
-            <div class="grid grid-cols-1 md:grid-cols-4 gap-12 mb-16">
+        <div class="container mx-auto px-4 sm:px-6 lg:px-8 max-w-7xl relative z-10">
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-10 md:gap-12 mb-16">
                 <div class="col-span-1 md:col-span-1 space-y-6">
                     <div class="flex items-center gap-2">
                         <svg viewBox="0 0 512 512" class="w-10 h-10 rounded-xl shadow-lg" xmlns="http://www.w3.org/2000/svg">
@@ -378,7 +388,7 @@
     <div id="cart-sidebar" class="fixed inset-0 z-[100] hidden">
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm cart-close"></div>
         <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
-            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+            <div class="p-4 md:p-6 border-b border-zinc-900 flex items-center justify-between">
                 <h3 class="text-xl font-bold flex items-center gap-2">
                     <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Your Cart (<span id="cart-count-sidebar">0</span>)
                 </h3>
@@ -387,11 +397,11 @@
                 </button>
             </div>
 
-            <div id="cart-items" class="flex-grow overflow-y-auto p-6 space-y-6">
+            <div id="cart-items" class="flex-grow overflow-y-auto p-4 md:p-6 space-y-6">
                 <!-- Cart items will be injected by JS -->
             </div>
 
-            <div class="p-6 border-t border-zinc-900 space-y-4">
+            <div class="p-4 md:p-6 border-t border-zinc-900 space-y-4">
                 <div class="flex justify-between items-center">
                     <span class="text-zinc-400 uppercase text-[10px] font-bold tracking-widest">Subtotal</span>
                     <span id="cart-total" class="text-2xl font-black text-primary">Tk 0</span>
@@ -406,13 +416,13 @@
     <!-- Search Overlay -->
     <div id="search-overlay" class="fixed inset-0 z-[100] hidden bg-black/95 backdrop-blur-xl p-6">
         <div class="max-w-4xl mx-auto pt-20">
-            <div class="flex justify-between items-center mb-12">
-                <h2 class="text-4xl font-black tracking-tighter italic">Search Services</h2>
-                <button id="search-close" class="p-2 hover:bg-zinc-900 rounded-full transition-colors"><i data-lucide="x" class="w-8 h-8"></i></button>
+            <div class="flex justify-between items-center mb-8 md:mb-12">
+                <h2 class="text-3xl md:text-4xl font-black tracking-tighter italic">Search Services</h2>
+                <button id="search-close" class="p-2 hover:bg-zinc-900 rounded-full transition-colors"><i data-lucide="x" class="w-6 h-6 md:w-8 md:h-8"></i></button>
             </div>
             <div class="relative mb-12">
                 <i data-lucide="search" class="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-zinc-500"></i>
-                <input type="text" id="search-input" class="w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-8 pl-16 text-2xl focus:outline-none focus:border-primary transition-colors" placeholder="What are you looking for?">
+                <input type="text" id="search-input" class="w-full bg-zinc-900 border border-zinc-800 rounded-3xl p-6 pl-14 md:p-8 md:pl-16 text-xl md:text-2xl focus:outline-none focus:border-primary transition-colors" placeholder="What are you looking for?">
             </div>
             <div id="search-results" class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <!-- Search results will be injected by JS -->
@@ -423,7 +433,7 @@
     <!-- Orders Modal -->
     <div id="status-modal" class="fixed inset-0 z-[100] hidden">
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm status-close"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl bg-zinc-950 p-8 rounded-3xl border border-white/10 shadow-2xl">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] md:w-full max-w-2xl bg-zinc-950 p-6 md:p-8 rounded-3xl border border-white/10 shadow-2xl">
             <div class="flex justify-between items-center mb-8">
                 <h3 class="text-2xl font-black tracking-tighter flex items-center gap-3">
                     <i data-lucide="clipboard-check" class="w-6 h-6 text-primary"></i> Orders
@@ -439,7 +449,7 @@
     <!-- Login / Sign Up Modal -->
     <div id="login-modal" class="fixed inset-0 z-[100] hidden">
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm login-close"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-zinc-950 p-8 rounded-3xl border border-white/10 shadow-2xl">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] md:w-full max-w-md bg-zinc-950 p-6 md:p-8 rounded-3xl border border-white/10 shadow-2xl">
             <div class="flex justify-between items-center mb-8">
                 <div>
                     <h3 id="auth-title" class="text-2xl font-black tracking-tighter">Welcome Back</h3>
@@ -493,7 +503,7 @@
     <div id="filter-modal" class="fixed inset-0 z-[100] hidden">
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm filter-close"></div>
         <div class="absolute top-0 right-0 bottom-0 w-full max-w-md bg-zinc-950 flex flex-col shadow-2xl transform translate-x-full transition-transform duration-300">
-            <div class="p-6 border-b border-zinc-900 flex items-center justify-between">
+            <div class="p-4 md:p-6 border-b border-zinc-900 flex items-center justify-between">
                 <h3 class="text-xl font-bold flex items-center gap-2">
                     <i data-lucide="filter" class="w-5 h-5 text-primary"></i> Filter Products
                 </h3>
@@ -502,7 +512,7 @@
                 </button>
             </div>
 
-            <div class="flex-grow overflow-y-auto p-6 space-y-8">
+            <div class="flex-grow overflow-y-auto p-4 md:p-6 space-y-6 md:space-y-8">
                 <!-- Sort Section -->
                 <div class="space-y-4">
                     <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Sort By Price</label>
@@ -537,7 +547,7 @@
 
             </div>
 
-            <div class="p-6 border-t border-zinc-900 grid grid-cols-2 gap-4">
+            <div class="p-4 md:p-6 border-t border-zinc-900 grid grid-cols-2 gap-4">
                 <button id="reset-filters" class="py-4 bg-zinc-900 border border-zinc-800 text-zinc-400 font-black uppercase tracking-widest rounded-2xl hover:bg-zinc-800 transition-all">
                     Reset
                 </button>
@@ -551,7 +561,7 @@
     <!-- Account Info Modal -->
     <div id="account-modal" class="fixed inset-0 z-[110] hidden">
         <div class="absolute inset-0 bg-black/80 backdrop-blur-sm account-close"></div>
-        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-md bg-zinc-950 p-8 rounded-3xl border border-zinc-900 shadow-2xl max-h-[90vh] overflow-y-auto">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[90%] md:w-full max-w-md bg-zinc-950 p-6 md:p-8 rounded-3xl border border-zinc-900 shadow-2xl max-h-[90vh] overflow-y-auto">
             <div class="flex justify-between items-center mb-8">
                 <h3 class="text-2xl font-black tracking-tighter">Account Information</h3>
                 <button class="account-close p-2 hover:bg-zinc-900 rounded-full transition-colors">

@@ -408,7 +408,7 @@ function renderSlider() {
     heroSlider.innerHTML = SLIDER_POSTERS.map((slide, index) => `
         <div class="slide slider-item absolute inset-0 transition-all duration-1000 ease-in-out ${index === 0 ? 'active opacity-100' : 'opacity-0'}" data-index="${index}">
             <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent z-10"></div>
-            <img src="${slide.url}" class="w-full h-full object-cover" alt="Slide ${index + 1}" loading="lazy">
+            <img src="${slide.url}" class="w-full h-full object-cover" alt="Slide ${index + 1}" ${index === 0 ? 'loading="eager" fetchpriority="high"' : 'loading="lazy"'} decoding="async">
         </div>
     `).join('');
 
@@ -524,17 +524,17 @@ function renderCheckoutPage() {
     }
 
     mainView.innerHTML = `
-        <div id="checkout-view" class="py-20 container mx-auto px-4 max-w-4xl animate-fade-in">
+        <div id="checkout-view" class="py-10 md:py-20 container mx-auto px-4 sm:px-6 lg:px-8 max-w-4xl animate-fade-in">
             <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="flex items-center gap-2 text-zinc-400 hover:text-primary transition-colors mb-8 uppercase text-[10px] font-bold tracking-widest">
                 <i data-lucide="chevron-left" class="w-4 h-4"></i> Back to Shopping
             </a>
             
-            <h2 class="text-4xl font-black tracking-tighter mb-12">অর্ডার সম্পন্ন করুন</h2>
+            <h2 class="text-3xl md:text-4xl font-black tracking-tighter mb-8 md:mb-12">অর্ডার সম্পন্ন করুন</h2>
             
             <div class="max-w-2xl mx-auto">
-                <form id="checkout-form" class="space-y-8">
+                <form id="checkout-form" class="space-y-6 md:space-y-8">
                     <!-- ১. Customer Information (সবার আগে) -->
-                    <div class="bg-zinc-900/50 border border-white/5 rounded-3xl p-8 space-y-6">
+                    <div class="bg-zinc-900/50 border border-white/5 rounded-3xl p-6 md:p-8 space-y-6">
                         <h3 class="text-xl font-bold flex items-center gap-2 mb-2">
                             <i data-lucide="user" class="w-5 h-5 text-primary"></i> কাস্টমার ইনফরমেশন
                         </h3>
@@ -565,7 +565,7 @@ function renderCheckoutPage() {
                     </div>
 
                     <!-- ২. Order Summary (তারপর) -->
-                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8">
+                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-6 md:p-8">
                         <h3 class="text-xl font-bold mb-6 flex items-center gap-2">
                             <i data-lucide="shopping-bag" class="w-5 h-5 text-primary"></i> Order Summary
                         </h3>
@@ -640,7 +640,7 @@ function renderCheckoutPage() {
                     </div>
 
                     <!-- ৩. Payment Method (সবার শেষে) -->
-                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-8 space-y-6">
+                    <div class="bg-zinc-900 border border-white/10 rounded-3xl p-6 md:p-8 space-y-6">
                         <h3 class="text-xl font-bold flex items-center gap-2">
                             <i data-lucide="credit-card" class="w-5 h-5 text-primary"></i> পেমেন্ট মেথড ও তথ্য
                         </h3>
@@ -936,9 +936,9 @@ function renderProductDetail(slug) {
     }
 
     mainView.innerHTML = `
-        <div id="product-detail-view" class="container mx-auto px-4 py-12 md:py-20 animate-fade-in max-w-5xl">
-            <!-- Back Button -->
-            <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="inline-flex items-center gap-2 text-zinc-500 hover:text-white transition-all mb-10 group">
+                <div id="product-detail-view" class="container mx-auto px-4 sm:px-6 lg:px-8 py-8 md:py-20 animate-fade-in max-w-5xl">
+                <!-- Back Button -->
+                <a href="/" onclick="event.preventDefault(); window.history.pushState({}, '', '/'); handleRouting();" class="inline-flex items-center gap-2 text-zinc-500 hover:text-white transition-all mb-6 md:mb-10 group">
                 <i data-lucide="arrow-left" class="w-4 h-4 group-hover:-translate-x-1 transition-transform"></i>
                 <span class="text-[10px] font-bold uppercase tracking-widest">Back to Shopping</span>
             </a>
@@ -947,7 +947,7 @@ function renderProductDetail(slug) {
                 <!-- 1. Large Image -->
                 <div class="space-y-6">
                     <div class="relative aspect-square rounded-[2rem] overflow-hidden border border-white/5 bg-zinc-900 shadow-2xl">
-                        <img src="${product.image}" class="w-full h-full object-cover" alt="${product.name}">
+                        <img src="${product.image}" class="w-full h-full object-cover" alt="${product.name}" loading="eager" fetchpriority="high" decoding="async">
                         ${product.badge ? `<div class="absolute top-6 left-6 px-4 py-1.5 bg-primary text-white text-[10px] font-black uppercase tracking-widest rounded-lg shadow-xl shadow-primary/20">${product.badge}</div>` : ''}
                     </div>
                 </div>
@@ -960,10 +960,10 @@ function renderProductDetail(slug) {
                     </div>
 
                     <!-- 3. Dynamic Price Display -->
-                    <div class="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-6 mb-8">
-                        <div class="flex items-baseline gap-4 mb-1">
-                            <span id="display-price" class="text-5xl font-black text-primary tracking-tighter transition-all duration-300">Tk 0</span>
-                            <span id="display-old-price" class="text-xl text-zinc-600 line-through font-bold transition-all duration-300"></span>
+                    <div class="bg-zinc-900/50 border border-zinc-800 rounded-3xl p-5 md:p-6 mb-6 md:mb-8">
+                        <div class="flex items-baseline gap-3 md:gap-4 mb-1">
+                            <span id="display-price" class="text-4xl md:text-5xl font-black text-primary tracking-tighter transition-all duration-300">Tk 0</span>
+                            <span id="display-old-price" class="text-lg md:text-xl text-zinc-600 line-through font-bold transition-all duration-300"></span>
                         </div>
                         <div id="display-discount" class="inline-block px-2 py-0.5 bg-emerald-500/10 text-emerald-500 text-[10px] font-black rounded uppercase tracking-widest border border-emerald-500/20 transition-all duration-300"></div>
                     </div>
@@ -996,7 +996,7 @@ function renderProductDetail(slug) {
                     </div>
 
                     <!-- 6. Description -->
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 relative overflow-hidden">
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 md:p-8 relative overflow-hidden">
                         <div class="absolute left-0 top-0 bottom-0 w-1 bg-primary"></div>
                         <h3 class="text-xl font-bold mb-6 flex items-center gap-3">
                             <i data-lucide="info" class="w-5 h-5 text-primary"></i> About this subscription
@@ -1242,35 +1242,41 @@ function renderProducts(filter = null) {
         const oldPrice = defaultVariant.oldPrice || product.oldPrice || 0;
         
         return `
-            <div class="product-card bg-[#0a0a0a] border border-white/10 rounded-2xl overflow-hidden hover:border-white/20 hover:shadow-2xl hover:shadow-white/5 transition-all duration-500 group relative flex flex-col h-full active:scale-[0.98]">
+            <div class="product-card group relative flex h-full flex-col overflow-hidden rounded-2xl bg-zinc-950 border border-white/5 transition-all duration-500 hover:border-white/10 hover:shadow-[0_8px_30px_rgb(0,0,0,0.5)] hover:-translate-y-1">
                 <a href="/product/${product.slug}" class="absolute inset-0 z-10" onclick="incrementViewCount('${product.id}');"></a>
                 
                 <!-- Image Section -->
-                <div class="relative aspect-square overflow-hidden bg-zinc-900">
-                    <img src="${product.image}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out max-h-48 md:max-h-full" alt="${product.name}" loading="lazy" width="400" height="400">
-                    ${product.badge ? `<div class="absolute top-3 left-3 px-2 py-0.5 bg-primary text-white text-[10px] font-bold uppercase tracking-wider rounded z-20">${product.badge}</div>` : ''}
+                <div class="relative aspect-[4/5] sm:aspect-square overflow-hidden bg-zinc-900/50">
+                    <img src="${product.image}" class="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110" alt="${product.name}" loading="lazy" decoding="async" width="400" height="400">
+                    
+                    <!-- Subtle Dark Overlay on Hover -->
+                    <div class="absolute inset-0 bg-black/0 transition-colors duration-500 group-hover:bg-black/10"></div>
+                    
+                    <!-- Badges -->
+                    <div class="absolute top-3 left-3 flex flex-col gap-2 z-20">
+                        ${product.badge ? `<span class="px-2.5 py-1 bg-white text-black text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg">${product.badge}</span>` : ''}
+                        ${oldPrice > lowestPrice && !product.badge ? `<span class="px-2.5 py-1 bg-red-500 text-white text-[10px] font-black uppercase tracking-widest rounded-full shadow-lg">Sale</span>` : ''}
+                    </div>
                 </div>
                 
-                <!-- Decorative Divider -->
-                <div class="h-[2px] w-full bg-gradient-to-r from-transparent via-white/10 to-transparent group-hover:via-primary/50 transition-colors duration-500"></div>
-                
                 <!-- Content Section -->
-                <div class="p-5 flex flex-col flex-grow relative z-20 text-center">
+                <div class="flex flex-col flex-grow p-4 md:p-5 relative z-20">
                     <!-- Title -->
-                    <div class="flex-grow mb-2">
-                        <h3 class="text-sm font-medium text-zinc-300 group-hover:text-white transition-colors duration-300 leading-snug">${product.name}</h3>
+                    <div class="mb-1.5 md:mb-2 flex-grow">
+                        <h3 class="text-[13px] md:text-sm font-semibold text-zinc-300 transition-colors duration-300 group-hover:text-white line-clamp-2 leading-snug">${product.name}</h3>
                     </div>
                     
                     <!-- Price -->
-                    <div class="flex items-center justify-center gap-2 mb-5">
-                        ${oldPrice > lowestPrice ? `<span class="text-xs text-zinc-500 line-through">Tk ${oldPrice}</span>` : ''}
-                        <span class="text-sm font-bold text-white">Tk ${lowestPrice}</span>
+                    <div class="mb-3 md:mb-4 flex items-center gap-2">
+                        <span class="text-sm md:text-base font-bold text-white">Tk ${lowestPrice}</span>
+                        ${oldPrice > lowestPrice ? `<span class="text-[10px] md:text-xs text-zinc-500 line-through">Tk ${oldPrice}</span>` : ''}
                     </div>
                     
                     <!-- Button -->
                     <div class="relative z-30 mt-auto">
-                        <button class="w-full py-2.5 bg-transparent border border-white/20 text-zinc-300 text-xs font-medium tracking-wide rounded-lg group-hover:bg-white group-hover:text-black group-hover:border-white transition-all duration-300" onclick="event.preventDefault(); addToCart('${product.id}'); incrementViewCount('${product.id}');">
-                            Add to Cart
+                        <button class="w-full rounded-xl bg-zinc-900/80 px-4 py-2 md:py-2.5 text-[11px] md:text-xs font-bold text-white border border-white/5 transition-all duration-300 hover:bg-white hover:text-black hover:border-white shadow-sm flex justify-center items-center gap-1.5" onclick="event.preventDefault(); addToCart('${product.id}'); incrementViewCount('${product.id}');">
+                            <span class="hidden sm:inline-block">Add to Cart</span>
+                            <span class="inline-block sm:hidden">Add</span>
                         </button>
                     </div>
                 </div>
@@ -1294,7 +1300,22 @@ function renderProducts(filter = null) {
         if (currentSort === 'low') filtered.sort((a, b) => a.price - b.price);
         if (currentSort === 'high') filtered.sort((a, b) => b.price - a.price);
 
-        productGrid.innerHTML = filtered.map(generateProductHTML).join('');
+        if (filtered.length === 0) {
+            productGrid.innerHTML = `
+                <div class="col-span-full py-16 flex flex-col items-center justify-center text-center animate-fade-in">
+                    <div class="w-16 h-16 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center mb-4">
+                        <i data-lucide="package-x" class="w-8 h-8 text-zinc-500"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-white mb-2">No Products Found</h3>
+                    <p class="text-zinc-500 max-w-sm">We couldn't find any products matching your current filters. Try adjusting your search criteria.</p>
+                    <button onclick="document.getElementById('reset-filters').click()" class="mt-6 px-6 py-2 bg-white text-black text-sm font-bold rounded-lg hover:bg-zinc-200 transition-colors">
+                        Clear Filters
+                    </button>
+                </div>
+            `;
+        } else {
+            productGrid.innerHTML = filtered.map(generateProductHTML).join('');
+        }
     }
     
     safeCreateIcons();
@@ -1494,10 +1515,13 @@ function updateCartUI() {
     if (cart.length === 0) {
         if (cartItemsContainer) {
             cartItemsContainer.innerHTML = `
-                <div class="h-full flex flex-col items-center justify-center text-zinc-500 gap-4">
-                    <i data-lucide="shopping-bag" class="w-16 h-16 opacity-20"></i>
-                    <p>Your cart is empty</p>
-                    <button class="px-6 py-2 bg-primary text-white font-bold rounded-full text-sm hover:bg-blue-700 transition-colors cart-close">Start Shopping</button>
+                <div class="h-full flex flex-col items-center justify-center text-zinc-500 gap-4 py-12 animate-fade-in">
+                    <div class="w-20 h-20 bg-zinc-900 border border-zinc-800 rounded-full flex items-center justify-center mb-2">
+                        <i data-lucide="shopping-cart" class="w-10 h-10 text-zinc-600"></i>
+                    </div>
+                    <p class="text-white font-bold text-lg">Your cart is empty</p>
+                    <p class="text-xs text-zinc-500 max-w-[200px] text-center mb-4">Looks like you haven't added anything to your cart yet.</p>
+                    <button class="px-6 py-3 bg-white text-black font-bold rounded-xl text-sm hover:bg-zinc-200 transition-colors cart-close w-full max-w-[200px]">Start Shopping</button>
                 </div>
             `;
         }
@@ -1512,7 +1536,7 @@ function updateCartUI() {
                 return `
                     <div class="flex gap-4 group animate-fade-in bg-zinc-900/30 p-3 rounded-2xl border border-white/20">
                         <div class="w-16 h-16 bg-zinc-900 rounded-xl overflow-hidden flex-shrink-0 border border-zinc-800">
-                            <img src="${item.image}" class="w-full h-full object-cover" alt="${item.name}" loading="lazy" width="64" height="64">
+                            <img src="${item.image}" class="w-full h-full object-cover" alt="${item.name}" loading="lazy" decoding="async" width="64" height="64">
                         </div>
                         <div class="flex-grow">
                             <div class="flex justify-between items-start mb-1">
@@ -1620,7 +1644,7 @@ function renderCheckoutSummary() {
             <div class="flex justify-between items-center py-4 border-b border-white/5 last:border-0">
                 <div class="flex items-center gap-4">
                     <div class="w-14 h-14 bg-zinc-800 rounded-2xl overflow-hidden border border-white/10 flex-shrink-0">
-                        <img src="${item.image}" class="w-full h-full object-cover" alt="${item.name}" loading="lazy" width="56" height="56">
+                        <img src="${item.image}" class="w-full h-full object-cover" alt="${item.name}" loading="lazy" decoding="async" width="56" height="56">
                     </div>
                     <div>
                         <p class="text-sm font-bold text-zinc-100 mb-1">${item.name}</p>
@@ -2359,7 +2383,7 @@ function handleSearch(query) {
 
     resultsContainer.innerHTML = filtered.map(product => `
         <a href="/product/${product.slug || product.id}" class="flex items-center gap-4 p-4 bg-zinc-900 border border-zinc-800 rounded-2xl hover:border-primary transition-all group" onclick="closeSearch(); incrementViewCount('${product.id}')">
-            <img src="${product.image}" class="w-16 h-16 object-cover rounded-xl" alt="${product.name}">
+            <img src="${product.image}" class="w-16 h-16 object-cover rounded-xl" alt="${product.name}" loading="lazy" decoding="async">
             <div class="flex-1 min-w-0">
                 <p class="text-xs text-primary font-bold uppercase tracking-widest mb-1">${product.category}</p>
                 <p class="text-sm font-bold truncate group-hover:text-primary transition-colors">${product.name}</p>
