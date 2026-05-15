@@ -117,14 +117,10 @@ const FAQS = [
     }
 ];
 
-let cart = [];
-try { cart = JSON.parse(localStorage.getItem('cart')) || []; } catch(e) { console.warn('Corrupt cart data'); }
-let orders = [];
-try { orders = JSON.parse(localStorage.getItem('orders')) || []; } catch(e) { console.warn('Corrupt orders data'); }
-let users = [];
-try { users = JSON.parse(localStorage.getItem('easysub_users')) || []; } catch(e) { console.warn('Corrupt users data'); }
-let currentUser = null;
-try { currentUser = JSON.parse(localStorage.getItem('easysub_current_user')) || null; } catch(e) { console.warn('Corrupt user data'); }
+let cart = JSON.parse(localStorage.getItem('cart')) || [];
+let orders = JSON.parse(localStorage.getItem('orders')) || [];
+let users = JSON.parse(localStorage.getItem('easysub_users')) || [];
+let currentUser = JSON.parse(localStorage.getItem('easysub_current_user')) || null;
 let currentSlide = 0;
 let selectedCategory = null;
 let selectedPaymentMethod = 'bkash';
@@ -166,8 +162,8 @@ async function reportSystemError(title, detail = '', metadata = {}) {
     const originalFetch = window.fetch;
     window.fetch = async function(...args) {
         const response = await originalFetch(...args);
-        const url = typeof args[0] === 'string' ? args[0] : (args[0] && args[0].url ? args[0].url : String(args[0]));
-        if (url.includes('/api/') && !response.ok && !url.includes('/api/logs')) {
+        if (args[0].toString().includes('/api/') && !response.ok && !args[0].toString().includes('/api/logs')) {
+            const url = args[0].toString();
             const status = response.status;
             if (typeof reportSystemError === 'function') {
                 reportSystemError(`API Error: ${status}`, `Endpoint: ${url}`, { status, url });
@@ -192,46 +188,34 @@ document.addEventListener('DOMContentLoaded', initApp);
 let HOME_HTML = '';
 
 async function initApp() {
-    try {
-        const mainView = document.getElementById('main-view');
-        if (mainView && !HOME_HTML) HOME_HTML = mainView.innerHTML;
+    const mainView = document.getElementById('main-view');
+    if (mainView && !HOME_HTML) HOME_HTML = mainView.innerHTML;
 
-        // Initialize DOM Elements
-        heroSlider = document.getElementById('hero-slider');
-        productGrid = document.getElementById('product-grid');
-        topPicksGrid = document.getElementById('top-picks-grid');
-        faqContainer = document.getElementById('faq-container');
-        cartItemsContainer = document.getElementById('cart-items');
-        cartCountElements = [document.getElementById('cart-count'), document.getElementById('cart-count-sidebar')];
-        cartTotalElement = document.getElementById('cart-total');
-        checkoutItemsContainer = document.getElementById('checkout-items');
-        checkoutTotalElement = document.getElementById('checkout-total');
-        orderListContainer = document.getElementById('order-list');
+    // Initialize DOM Elements
+    heroSlider = document.getElementById('hero-slider');
+    productGrid = document.getElementById('product-grid');
+    topPicksGrid = document.getElementById('top-picks-grid');
+    faqContainer = document.getElementById('faq-container');
+    cartItemsContainer = document.getElementById('cart-items');
+    cartCountElements = [document.getElementById('cart-count'), document.getElementById('cart-count-sidebar')];
+    cartTotalElement = document.getElementById('cart-total');
+    checkoutItemsContainer = document.getElementById('checkout-items');
+    checkoutTotalElement = document.getElementById('checkout-total');
+    orderListContainer = document.getElementById('order-list');
 
-        await initData();
-        
-        try {
-            checkAppVersion();
-        } catch (vErr) {
-            console.warn('Version check error:', vErr);
-        }
+    await initData();
 
-        handleRouting();
-        window.addEventListener('popstate', handleRouting);
+    handleRouting();
+    window.addEventListener('popstate', handleRouting);
 
-        safeCreateIcons();
-        renderSlider();
-        renderFAQs();
-        updateCartUI();
-        updateAuthUI();
-        renderCheckoutSummary();
-        setupEventListeners();
-        setupNewsletter();
-    } catch (e) {
-        console.error('Critical initialization error:', e);
-        // Fallback: try to at least render what we can
-        handleRouting();
-    }
+    safeCreateIcons();
+    renderSlider();
+    renderFAQs();
+    updateCartUI();
+    updateAuthUI();
+    renderCheckoutSummary();
+    setupEventListeners();
+    setupNewsletter();
 }
 
 function setupNewsletter() {
@@ -283,14 +267,7 @@ async function initData() {
 
     const fetchItem = async (url) => {
         try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 10000); // 10s timeout
-            
-            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now(), {
-                signal: controller.signal
-            });
-            clearTimeout(timeoutId);
-            
+            const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
             return await res.json();
         } catch (e) {
@@ -312,6 +289,11 @@ async function initData() {
             renderProducts();
         }
 
+        if (categories && Array.isArray(categories)) {
+            CATEGORIES = categories;
+            localStorage.setItem('categories', JSON.stringify(CATEGORIES));
+            renderCategories();
+        }
 
         if (slider && Array.isArray(slider)) {
             SLIDER_POSTERS = slider;
@@ -357,6 +339,7 @@ async function initData() {
         renderSlider();
     }
 
+    renderCategories();
     renderProducts();
 
     // Poll for slider updates every 60 seconds (optimized from 10s)
@@ -2565,125 +2548,3 @@ async function fireAbandonedCheckout(candidate) {
 
 checkAbandonedCheckouts();
 setInterval(checkAbandonedCheckouts, 60000); // Check every minute
-
-// --- Version Management ---
-async function checkAppVersion() {
-    const CURRENT_VERSION = "1.0"; // Hardcoded initial version, will be updated by build process if needed
-    const LOCAL_VERSION_KEY = 'easysub_version';
-    const DEVICE_ID_KEY = 'easysub_device_id';
-    const DISMISS_KEY = 'easysub_update_dismissed';
-
-    // 1. Generate or retrieve device ID
-    let deviceId = localStorage.getItem(DEVICE_ID_KEY);
-    if (!deviceId) {
-        try {
-            deviceId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : Math.random().toString(36).substring(2) + Date.now().toString(36);
-        } catch (e) {
-            deviceId = Math.random().toString(36).substring(2) + Date.now().toString(36);
-        }
-        localStorage.setItem(DEVICE_ID_KEY, deviceId);
-    }
-
-    // 2. Get current local version from storage or use current
-    let localVersion = localStorage.getItem(LOCAL_VERSION_KEY) || CURRENT_VERSION;
-    localStorage.setItem(LOCAL_VERSION_KEY, localVersion);
-
-    const deviceType = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop';
-
-    try {
-        // 3. Fetch latest version from Supabase
-        const verRes = await fetch('/api/app-versions/latest');
-        const latestInfo = await verRes.json();
-        const latestVersion = latestInfo.version;
-
-        // 4. Update device session
-        await fetch('/api/device-sessions', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-                id: deviceId,
-                version: localVersion,
-                device_type: deviceType
-            })
-        });
-
-        // 5. Compare versions
-        if (localVersion !== latestVersion) {
-            // Check if dismissed within 1 hour
-            const dismissTime = localStorage.getItem(DISMISS_KEY);
-            if (dismissTime && (Date.now() - parseInt(dismissTime)) < 3600000) {
-                return; // Still within 1h grace period
-            }
-            showUpdatePopup(latestVersion);
-        }
-    } catch (e) {
-        console.warn('Version check failed:', e);
-    }
-}
-
-function showUpdatePopup(newVersion) {
-    if (document.getElementById('update-popup')) return;
-
-    const popup = document.createElement('div');
-    popup.id = 'update-popup';
-    popup.className = 'fixed bottom-6 left-1/2 -translate-x-1/2 z-[300] w-[90%] max-w-sm bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-2xl animate-fade-in-up';
-    popup.innerHTML = `
-        <div class="flex items-start gap-4">
-            <div class="w-12 h-12 bg-green-500/10 rounded-2xl flex items-center justify-center shrink-0">
-                <i data-lucide="refresh-cw" class="w-6 h-6 text-green-500 animate-spin-slow"></i>
-            </div>
-            <div class="flex-1 min-w-0">
-                <h4 class="text-white font-bold text-base leading-tight">নতুন আপডেট পাওয়া গেছে! (v${newVersion})</h4>
-                <p class="text-zinc-400 text-xs mt-1">সেরা অভিজ্ঞতার জন্য পেজ আপডেট করুন</p>
-            </div>
-        </div>
-        <div class="grid grid-cols-2 gap-3 mt-6">
-            <button id="dismiss-update" class="py-3 bg-zinc-800 text-zinc-400 text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-zinc-750 transition-colors">
-                পরে
-            </button>
-            <button id="confirm-update" class="py-3 bg-green-600 text-white text-xs font-bold uppercase tracking-widest rounded-xl hover:bg-green-700 transition-all shadow-lg shadow-green-600/20">
-                এখনই আপডেট
-            </button>
-        </div>
-    `;
-
-    document.body.appendChild(popup);
-    if (typeof lucide !== 'undefined') lucide.createIcons();
-
-    document.getElementById('dismiss-update').onclick = () => {
-        localStorage.setItem('easysub_update_dismissed', Date.now().toString());
-        popup.remove();
-    };
-
-    document.getElementById('confirm-update').onclick = async () => {
-        const btn = document.getElementById('confirm-update');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="flex items-center gap-2">আপডেট হচ্ছে...</span>';
-
-        const authData = localStorage.getItem('user');
-        const deviceId = localStorage.getItem('easysub_device_id');
-        
-        localStorage.clear();
-        
-        if (authData) localStorage.setItem('user', authData);
-        if (deviceId) localStorage.setItem('easysub_device_id', deviceId);
-
-        try {
-            const verRes = await fetch('/api/app-versions/latest');
-            const latestInfo = await verRes.json();
-            localStorage.setItem('easysub_version', latestInfo.version);
-            
-            await fetch('/api/device-sessions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    id: deviceId,
-                    version: latestInfo.version,
-                    device_type: /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) ? 'Mobile' : 'Desktop'
-                })
-            });
-        } catch (e) {}
-
-        window.location.reload(true);
-    };
-}

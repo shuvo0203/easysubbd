@@ -31,24 +31,19 @@ const supabaseUrl = process.env.SUPABASE_URL;
 const supabaseKey = process.env.SUPABASE_KEY;
 
 let supabase;
-try {
-  if (!supabaseUrl || !supabaseKey) {
-    throw new Error('Missing environment variables');
-  }
-  supabase = createClient(supabaseUrl, supabaseKey);
-  console.log('Supabase client initialized successfully');
-} catch (e) {
-  console.warn('WARNING: Supabase initialization failed. Using mockup proxy. Error:', e.message);
+if (!supabaseUrl || !supabaseKey) {
+  console.warn('WARNING: SUPABASE_URL and SUPABASE_KEY must be set in environment variables.');
   supabase = new Proxy({}, {
     get(target, prop) {
       if (prop === 'then') return undefined; // Promise chaining mock
       return () => {
-        const msg = `Supabase is not initialized. Please set SUPABASE_URL and SUPABASE_KEY. Error: ${e.message}`;
-        console.error(msg);
-        throw new Error(msg);
+        throw new Error('Supabase is not initialized. Please set SUPABASE_URL and SUPABASE_KEY.');
       };
     }
   });
+} else {
+  supabase = createClient(supabaseUrl, supabaseKey);
+  console.log('Supabase client initialized successfully');
 }
 
 // Cache duration in milliseconds (5 minutes)
@@ -56,118 +51,8 @@ const CACHE_TTL = 300000;
 const cache = {
   products: { data: null, timestamp: 0 },
   slider: { data: null, timestamp: 0 },
-  categories: { data: null, timestamp: 0 },
-  latestVersion: { data: null, timestamp: 0 }
+  categories: { data: null, timestamp: 0 }
 };
-
-// --- Version Management APIs ---
-app.get('/api/app-versions/latest', async (req, res) => {
-  const now = Date.now();
-  if (cache.latestVersion.data && (now - cache.latestVersion.timestamp < 60000)) { // 1 min cache
-    return res.json(cache.latestVersion.data);
-  }
-
-  try {
-    const { data, error } = await supabase
-      .from('app_versions')
-      .select('*')
-      .order('released_at', { ascending: false })
-      .limit(1);
-    
-    if (error) {
-      if (error.code === '42P01' || error.code === 'PGRST205') return res.json({ version: '1.0' }); // Fallback if table doesn't exist yet
-      console.error('Fetch latest version Supabase error:', JSON.stringify(error));
-      throw error;
-    }
-    
-    const version = data && data.length > 0 ? data[0] : { version: '1.0' };
-    cache.latestVersion.data = version;
-    cache.latestVersion.timestamp = now;
-    res.json(version);
-  } catch (error) {
-    console.error('Fetch latest version detailed error:', error);
-    res.json({ version: '1.0' });
-  }
-});
-
-app.post('/api/app-versions', async (req, res) => {
-  const { version, changelog } = req.body;
-  try {
-    const { data, error } = await supabase.from('app_versions').insert({
-      version,
-      changelog,
-      released_at: new Date().toISOString()
-    }).select();
-    
-    if (error) throw error;
-    
-    cache.latestVersion.data = data[0];
-    cache.latestVersion.timestamp = Date.now();
-    res.json({ success: true, data: data[0] });
-  } catch (error) {
-    console.error('Save version error:', error);
-    res.status(500).json({ error: error.message });
-  }
-});
-
-app.get('/api/device-sessions/stats', async (req, res) => {
-  try {
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-    
-    // Auto-cleanup legacy devices
-    await supabase.from('device_sessions').delete().lt('last_seen', thirtyDaysAgo.toISOString());
-
-    const sevenDaysAgo = new Date();
-    sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-    
-    const { data: latestVerData } = await supabase.from('app_versions').select('version').order('released_at', { ascending: false }).limit(1);
-    const latestVer = latestVerData && latestVerData.length > 0 ? latestVerData[0].version : '1.0';
-
-    const { data: sessions, error } = await supabase
-      .from('device_sessions')
-      .select('version, last_seen')
-      .gt('last_seen', sevenDaysAgo.toISOString());
-    
-    if (error) {
-      if (error.code === '42P01' || error.code === 'PGRST205') {
-        return res.json({ total: 0, upToDate: 0, outdated: 0, latestVersion: latestVer });
-      }
-      throw error;
-    }
-    
-    const total = sessions.length;
-    const upToDate = sessions.filter(s => s.version === latestVer).length;
-    const outdated = total - upToDate;
-    
-    res.json({ total, upToDate, outdated, latestVersion: latestVer });
-  } catch (error) {
-    console.error('Fetch stats error:', error);
-    res.json({ total: 0, upToDate: 0, outdated: 0, latestVersion: '1.0' });
-  }
-});
-
-app.post('/api/device-sessions', async (req, res) => {
-  const { id, version, device_type } = req.body;
-  try {
-    const { error } = await supabase.from('device_sessions').upsert({
-      id,
-      version,
-      device_type,
-      last_seen: new Date().toISOString(),
-      updated_at: new Date().toISOString()
-    }, { onConflict: 'id' });
-    
-    if (error) {
-      console.error('Upsert session Supabase error:', JSON.stringify(error));
-      throw error;
-    }
-    res.json({ success: true });
-  } catch (error) {
-    console.error('Upsert session detailed error:', error);
-    res.json({ success: false });
-  }
-});
 
 // API Routes
 app.get('/api/health', (req, res) => {

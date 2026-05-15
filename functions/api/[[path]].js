@@ -30,7 +30,7 @@ export async function onRequest(context) {
     const path = '/' + (params.path ? params.path.join('/') : '');
     const url = new URL(request.url);
     const method = request.method;
-    const bodyStr = (method !== 'GET' && method !== 'HEAD') ? await request.text() : null;
+    const bodyStr = method !== 'GET' ? await request.text() : null;
 
     // /api/health
     if (path === '/health') {
@@ -146,10 +146,8 @@ export async function onRequest(context) {
     if (path === '/orders') {
         if (method === 'GET') {
             const email = url.searchParams.get('email');
-            const phone = url.searchParams.get('phone');
             let query = `${SUPABASE_URL}/rest/v1/orders?select=*&order=date.desc`;
             if (email) query += `&customer_email=eq.${encodeURIComponent(email)}`;
-            if (phone) query += `&customer_phone=eq.${encodeURIComponent(phone)}`;
 
             try {
                 const res = await fetch(query, { headers: HEADERS });
@@ -282,42 +280,9 @@ export async function onRequest(context) {
         }
     }
 
-    // /api/logs
-    if (path === '/logs') {
-        if (method === 'GET') {
-            try {
-                const res = await fetch(`${SUPABASE_URL}/rest/v1/system_logs?select=*&order=created_at.desc&limit=50`, { headers: HEADERS });
-                const data = await res.json();
-                return jsonResponse(data);
-            } catch (e) {
-                return jsonResponse({ error: e.message }, 500);
-            }
-        } else if (method === 'POST') {
-            try {
-                const log = JSON.parse(bodyStr);
-                await fetch(`${SUPABASE_URL}/rest/v1/system_logs`, {
-                    method: 'POST',
-                    headers: { ...HEADERS, 'Prefer': 'return=minimal' },
-                    body: JSON.stringify({
-                        type: log.type || 'info',
-                        title: log.title || 'Log Entry',
-                        message: log.message || '',
-                        detail: log.detail || '',
-                        metadata: JSON.stringify(log.metadata || {}),
-                        created_at: new Date().toISOString()
-                    })
-                });
-                return jsonResponse({ success: true });
-            } catch (e) {
-                return jsonResponse({ error: e.message }, 500);
-            }
-        }
-    }
-
-    // /api/upload-image
-    if (path === '/upload-image' && method === 'POST') {
-        // Mock proxying for Cloudflare Workers
-        return jsonResponse({ success: true, result: { variants: ["https://via.placeholder.com/150"] } });
+    // /api/upload
+    if (path === '/upload') {
+        return jsonResponse({ error: "Image uploads are disabled. Please provide direct Image URLs." }, 400);
     }
 
     return jsonResponse({ error: "Not found" }, 404);

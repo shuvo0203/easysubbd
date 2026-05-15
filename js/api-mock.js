@@ -3,87 +3,28 @@
     const originalFetch = window.fetch;
 
     // Mini Supabase SDK Wrapper to satisfy frontend code expecting supabase.from()
-    if (!window.supabase) window.supabase = {};
-    
-    // Ensure .from() exists for simple mocks
-    if (!window.supabase.from) {
-        window.supabase.from = (table) => ({
-            select: (cols) => ({
-                order: (col, opts) => ({
-                    limit: (n) => ({
-                        then: async (resolve) => {
-                            try {
-                                const res = await originalFetch(`/api/${table}`);
-                                if (!res.ok) throw new Error(await res.text());
-                                const data = await res.json();
-                                resolve({ data: Array.isArray(data) ? data : [], error: null });
-                            } catch (error) {
-                                resolve({ data: null, error });
-                            }
-                        }
-                    })
-                }),
-                eq: async (column, value) => {
-                    try {
-                        const res = await originalFetch(`/api/${table}?${column}=${encodeURIComponent(value)}`);
-                        if (!res.ok) throw new Error(await res.text());
-                        const data = await res.json();
-                        return { data: Array.isArray(data) ? data : [], error: null };
-                    } catch (error) {
-                        return { data: null, error };
-                    }
-                }
-            }),
-            update: (data) => ({
-                eq: async (column, value) => {
-                    try {
-                        const res = await originalFetch(`/api/${table}?${column}=${encodeURIComponent(value)}`, {
-                            method: 'PATCH',
-                            headers: { 'Content-Type': 'application/json' },
-                            body: JSON.stringify(data)
-                        });
-                        if (!res.ok) throw new Error(await res.text());
-                        const responseData = await res.json().catch(() => null);
-                        return { data: responseData, error: null };
-                    } catch (error) {
-                        return { data: null, error };
-                    }
-                }
-            }),
-            insert: (data) => ({
-                select: () => ({
-                    then: async (resolve) => {
+    if (!window.supabase || !window.supabase.createClient) {
+        window.supabase = {
+            ...window.supabase,
+            from: (table) => ({
+                update: (data) => ({
+                    eq: async (column, value) => {
                         try {
-                            const res = await originalFetch(`/api/${table}`, {
-                                method: 'POST',
-                                headers: { 'Content-Type': 'application/json' },
+                            const res = await originalFetch(`/api/${table}?${column}=${encodeURIComponent(value)}`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
                                 body: JSON.stringify(data)
                             });
                             if (!res.ok) throw new Error(await res.text());
-                            const responseData = await res.json();
-                            resolve({ data: [responseData], error: null });
+                            const responseData = await res.json().catch(() => null);
+                            return { data: responseData, error: null };
                         } catch (error) {
-                            resolve({ data: null, error });
+                            return { data: null, error };
                         }
                     }
                 })
-            })
-        });
-    }
-
-    // Ensure .createClient exists to prevent crashes in Admin Panel if SDK fails
-    if (!window.supabase.createClient) {
-        window.supabase.createClient = () => window.supabase;
-    }
-
-    // Mock storage to prevent crashes in Admin Panel
-    if (!window.supabase.storage) {
-        window.supabase.storage = {
-            from: (bucket) => ({
-                list: async () => ({ data: [], error: null }),
-                getPublicUrl: (name) => ({ data: { publicUrl: `/storage/${bucket}/${name}` } }),
-                upload: async () => ({ data: { path: 'fallback' }, error: null }),
-                remove: async () => ({ data: null, error: null })
             })
         };
     }

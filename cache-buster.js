@@ -4,23 +4,8 @@ const path = require('path');
 // Use current timestamp for this build
 const timestamp = Date.now();
 
-// List of files to check recursively
-const getAllHtmlFiles = (dir, fileList = []) => {
-    const files = fs.readdirSync(dir);
-    files.forEach(file => {
-        const filePath = path.join(dir, file);
-        if (fs.statSync(filePath).isDirectory()) {
-            if (file !== 'node_modules' && file !== '.git') {
-                getAllHtmlFiles(filePath, fileList);
-            }
-        } else if (file.endsWith('.html')) {
-            fileList.push(filePath);
-        }
-    });
-    return fileList;
-};
-
-const files = getAllHtmlFiles('.');
+// List of files to check in root directory
+const files = fs.readdirSync('.').filter(file => file.endsWith('.html'));
 
 console.log(`Starting cache busting with version: ${timestamp}`);
 
