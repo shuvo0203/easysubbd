@@ -30,7 +30,7 @@ export async function onRequest(context) {
     const path = '/' + (params.path ? params.path.join('/') : '');
     const url = new URL(request.url);
     const method = request.method;
-    const bodyStr = method !== 'GET' ? await request.text() : null;
+    const bodyStr = (method !== 'GET' && method !== 'HEAD') ? await request.text() : null;
 
     // /api/health
     if (path === '/health') {
