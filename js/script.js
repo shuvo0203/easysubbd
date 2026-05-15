@@ -188,8 +188,6 @@ document.addEventListener('DOMContentLoaded', initApp);
 let HOME_HTML = '';
 
 async function initApp() {
-    checkAppVersion();
-
     const mainView = document.getElementById('main-view');
     if (mainView && !HOME_HTML) HOME_HTML = mainView.innerHTML;
 
@@ -2549,108 +2547,4 @@ async function fireAbandonedCheckout(candidate) {
 }
 
 checkAbandonedCheckouts();
-
-// Version Management System (Cache Busting)
-const SUPABASE_APP_URL = 'https://afbheddhzalracgsekli.supabase.co';
-const SUPABASE_APP_KEY = 'sb_publishable_zbwrFdZFbViG-hPb0_ZOBg_NzUe-hUH'; 
-const versionDb = window.supabase ? window.supabase.createClient(SUPABASE_APP_URL, SUPABASE_APP_KEY) : null;
-
-async function checkAppVersion() {
-    let deviceId = localStorage.getItem('easysubDeviceId');
-    if (!deviceId) {
-        deviceId = crypto.randomUUID();
-        localStorage.setItem('easysubDeviceId', deviceId);
-    }
-    
-    if (!versionDb) return;
-
-    try {
-        const { data, error } = await versionDb
-            .from('app_versions')
-            .select('version')
-            .order('released_at', { ascending: false })
-            .limit(1)
-            .maybeSingle();
-
-        if (error) {
-            console.error('App version check failed:', error.message);
-            return;
-        }
-
-        if (data && data.version) {
-            await handleVersionCheck(data.version, deviceId);
-        }
-
-        // Setup Realtime subscription
-        versionDb.channel('public:app_versions')
-            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'app_versions' }, async (payload) => {
-                if (payload.new && payload.new.version) {
-                    await handleVersionCheck(payload.new.version, deviceId);
-                }
-            })
-            .subscribe();
-
-    } catch (e) {
-        console.error('App version check failed:', e.message);
-    }
-}
-
-async function handleVersionCheck(remoteVersion, deviceId) {
-    const currentVersion = localStorage.getItem('appVersion');
-    
-    if (!currentVersion || currentVersion !== remoteVersion) {
-        let popup = document.getElementById('version-update-popup');
-        if (!popup) {
-            popup = document.createElement('div');
-            popup.id = 'version-update-popup';
-            popup.className = 'fixed bottom-4 right-4 z-[9999] bg-[#111111] border border-blue-500/50 shadow-2xl p-5 rounded-2xl flex flex-col gap-3 max-w-sm font-sans';
-            popup.innerHTML = `
-                <div class="flex justify-between items-start gap-4">
-                    <div>
-                        <h4 class="text-white font-black text-lg">🔔 নতুন আপডেট এসেছে!</h4>
-                        <p class="text-zinc-400 text-xs mt-1">আরও ভালো অভিজ্ঞতার জন্য ওয়েবসাইটটি আপডেট করুন।</p>
-                    </div>
-                    <button class="text-zinc-500 hover:text-white transition-colors p-1" onclick="this.closest('#version-update-popup').remove()">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                    </button>
-                </div>
-                <button onclick="const dId=localStorage.getItem('easysubDeviceId'); localStorage.clear(); if(dId) localStorage.setItem('easysubDeviceId', dId); window.location.href = window.location.origin + '/?v=' + Date.now();" class="mt-2 w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-500/20">
-                    এখনই আপডেট করুন
-                </button>
-            `;
-            document.body.appendChild(popup);
-        }
-    }
-    
-    // Track device session
-    try {
-        const versionToTrack = currentVersion || remoteVersion;
-        const payload = {
-            id: deviceId,
-            version: versionToTrack,
-            last_seen: new Date().toISOString(),
-            device_type: /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop'
-        };
-        const { error } = await versionDb
-            .from('device_sessions')
-            .upsert(payload, { 
-                onConflict: 'id',
-                ignoreDuplicates: false 
-            });
-
-        if (error) {
-            console.log('Device tracking FAILED:', error.message);
-            alert('Device tracking FAILED: ' + error.message);
-        } else {
-            console.log('Device tracked:', {
-                deviceId: deviceId,
-                version: versionToTrack,
-                result: 'success'
-            });
-        }
-    } catch (e) {
-        console.log('Device tracking FAILED:', e.message);
-        alert('Device tracking EXCEPT: ' + e.message);
-    }
-}
 setInterval(checkAbandonedCheckouts, 60000); // Check every minute

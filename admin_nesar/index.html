@@ -191,6 +191,9 @@
                     <button onclick="showSection('dashboard-main')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
                         <i data-lucide="layout-dashboard" class="w-4 h-4"></i> <span class="font-bold text-sm">Dashboard</span>
                     </button>
+                    <button onclick="showSection('customers')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="users" class="w-4 h-4"></i> <span class="font-bold text-sm">Customers</span>
+                    </button>
                     <button onclick="showSection('orders')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
                         <i data-lucide="shopping-cart" class="w-4 h-4"></i> <span class="font-bold text-sm">Orders</span>
                     </button>
@@ -202,12 +205,6 @@
                     </button>
                     <button onclick="showSection('storage')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
                         <i data-lucide="hard-drive" class="w-4 h-4"></i> <span class="font-bold text-sm">Storage</span>
-                    </button>
-                    <button onclick="showSection('customers')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
-                        <i data-lucide="users" class="w-4 h-4"></i> <span class="font-bold text-sm">Customers</span>
-                    </button>
-                    <button onclick="showSection('versions')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
-                        <i data-lucide="history" class="w-4 h-4"></i> <span class="font-bold text-sm">App Versions</span>
                     </button>
                     <div id="update-buttons-container" class="pt-4 mt-8 border-t border-zinc-800 space-y-2">
                         <button id="update-changes-btn" class="w-full flex items-center justify-center gap-3 p-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20">
@@ -317,7 +314,7 @@
                     </div>
                     <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 relative overflow-hidden flex flex-col justify-center">
                         <div class="flex justify-between text-xs font-bold text-zinc-500 mb-2">
-                            <span>Usage (1GB Limit)</span>
+                            <span>Usage (50MB Limit)</span>
                             <span id="storage-usage-percent">0%</span>
                         </div>
                         <div class="w-full bg-zinc-800 rounded-full h-3">
@@ -367,52 +364,6 @@
                     </div>
                 </div>
                 <div id="admin-customers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
-            </div>
-
-            <div id="section-versions" class="dashboard-section hidden">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-bold">App Updates</h2>
-                    <button onclick="fetchVersionStats()" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg transition-colors shadow-sm flex items-center gap-2">
-                        <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-                        <span class="text-xs font-bold uppercase">Refresh Stats</span>
-                    </button>
-                </div>
-                
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-8 max-w-4xl">
-                    <!-- Stats Section -->
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-xl flex flex-col justify-center">
-                        <h3 class="text-lg font-black mb-6 uppercase tracking-widest text-zinc-400">Device Status</h3>
-                        
-                        <div class="space-y-4">
-                            <div class="flex items-center justify-between p-4 bg-emerald-500/10 border border-emerald-500/20 rounded-2xl">
-                                <span class="font-bold text-emerald-400 text-sm">✅ নতুন ভার্সনে আছেন</span>
-                                <span id="versions-up-to-date-count" class="text-2xl font-black text-emerald-400">0</span>
-                            </div>
-                            
-                            <div class="flex items-center justify-between p-4 bg-yellow-500/10 border border-yellow-500/20 rounded-2xl">
-                                <span class="font-bold text-yellow-500 text-sm">⚠️ পুরনো ভার্সনে আছেন</span>
-                                <span id="versions-outdated-count" class="text-2xl font-black text-yellow-500">0</span>
-                            </div>
-                        </div>
-                        <div class="mt-4 pt-4 border-t border-zinc-800/50 flex flex-col items-center justify-center text-sm font-medium">
-                            <span id="current-live-version-text" class="text-white text-center leading-relaxed">Loading...</span>
-                        </div>
-                    </div>
-
-                    <!-- Action Section -->
-                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-xl flex flex-col justify-center gap-6">
-                        <div class="text-center">
-                            <i data-lucide="rocket" class="w-12 h-12 text-blue-500 mx-auto mb-4"></i>
-                            <h3 class="text-xl font-black mb-2">Push Force Update</h3>
-                            <p class="text-zinc-400 text-xs leading-relaxed max-w-xs mx-auto">Clicking this button will force all open customer browsers to reload and download the latest cached files.</p>
-                        </div>
-                        
-                        <button onclick="pushNewVersion()" id="av_push_btn" class="w-full py-5 bg-blue-600 hover:bg-blue-500 active:scale-95 text-white rounded-2xl font-black text-lg shadow-lg shadow-blue-500/20 flex items-center justify-center gap-3 transition-all">
-                            <i data-lucide="upload-cloud" class="w-6 h-6"></i>
-                            PUSH UPDATE NOW
-                        </button>
-                    </div>
-                </div>
             </div>
         </main>
     </div>

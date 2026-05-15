@@ -127,8 +127,8 @@ function updateStorageStats() {
     if (countEl) countEl.textContent = adminStorageImages.length;
     if (sizeEl) sizeEl.textContent = (totalBytes / (1024 * 1024)).toFixed(2) + ' MB';
     
-    // 1GB limit = 1024 * 1024 * 1024 bytes
-    let limit = 1024 * 1024 * 1024;
+    // 50MB limit = 50 * 1024 * 1024 bytes
+    let limit = 50 * 1024 * 1024;
     let percent = Math.min((totalBytes / limit) * 100, 100);
     if (percentEl) percentEl.textContent = percent.toFixed(2) + '%';
     if (barEl) barEl.style.width = percent + '%';
