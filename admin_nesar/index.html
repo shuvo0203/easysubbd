@@ -206,6 +206,9 @@
                     <button onclick="showSection('customers')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
                         <i data-lucide="users" class="w-4 h-4"></i> <span class="font-bold text-sm">Customers</span>
                     </button>
+                    <button onclick="showSection('versions')" class="nav-link w-full flex items-center gap-3 p-3 rounded-xl transition-all">
+                        <i data-lucide="history" class="w-4 h-4"></i> <span class="font-bold text-sm">App Versions</span>
+                    </button>
                     <div id="update-buttons-container" class="pt-4 mt-8 border-t border-zinc-800 space-y-2">
                         <button id="update-changes-btn" class="w-full flex items-center justify-center gap-3 p-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-600/20">
                             <i data-lucide="save" class="w-4 h-4"></i> Update
@@ -364,6 +367,46 @@
                     </div>
                 </div>
                 <div id="admin-customers-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+            </div>
+
+            <div id="section-versions" class="dashboard-section hidden">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold">App Version Management</h2>
+                </div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <!-- Create New Version Form -->
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-xl">
+                        <h3 class="text-lg font-black mb-4 uppercase tracking-widest text-zinc-400">Push New Version</h3>
+                        <form id="app-version-form" class="space-y-4">
+                            <div class="space-y-2">
+                                <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Version Number (e.g. 1.0.6)</label>
+                                <input type="text" id="av_version_string" required placeholder="1.0.6" class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-blue-500 outline-none transition-all">
+                            </div>
+                            <div class="space-y-2">
+                                <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">Changelog (Optional)</label>
+                                <textarea id="av_changelog" rows="4" placeholder="Briefly describe the updates..." class="w-full bg-zinc-800 border border-zinc-700 rounded-xl p-3 focus:border-blue-500 outline-none transition-all"></textarea>
+                            </div>
+                            <button type="submit" id="av_submit_btn" class="w-full py-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl font-black uppercase tracking-widest transition-all shadow-lg shadow-emerald-500/20 flex items-center justify-center gap-2">
+                                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
+                                Push Update
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- Version History -->
+                    <div class="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-xl flex flex-col h-[500px]">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="text-lg font-black uppercase tracking-widest text-zinc-400">History</h3>
+                            <button onclick="fetchAppVersions()" class="p-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-300 rounded-lg transition-colors">
+                                <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <div id="versions-history-list" class="flex-1 overflow-y-auto space-y-3 custom-scrollbar">
+                            <div class="text-center py-10 text-zinc-500 font-medium">Loading versions...</div>
+                        </div>
+                    </div>
+                </div>
             </div>
         </main>
     </div>

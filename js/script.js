@@ -188,6 +188,8 @@ document.addEventListener('DOMContentLoaded', initApp);
 let HOME_HTML = '';
 
 async function initApp() {
+    checkAppVersion();
+
     const mainView = document.getElementById('main-view');
     if (mainView && !HOME_HTML) HOME_HTML = mainView.innerHTML;
 
@@ -2547,4 +2549,34 @@ async function fireAbandonedCheckout(candidate) {
 }
 
 checkAbandonedCheckouts();
+
+// Version Management System (Cache Busting)
+async function checkAppVersion() {
+    let deviceId = localStorage.getItem('easysub_device_id');
+    if (!deviceId) {
+        deviceId = crypto.randomUUID();
+        localStorage.setItem('easysub_device_id', deviceId);
+    }
+    
+    try {
+        const res = await fetch(`/api/app_versions/latest?t=${Date.now()}`);
+        if (res.ok) {
+            const data = await res.json();
+            if (data && data.version) {
+                const currentVersion = localStorage.getItem('easysub_app_version');
+                if (currentVersion && currentVersion !== data.version) {
+                    console.log(`New version detected! Remote: ${data.version}, Local: ${currentVersion}`);
+                    localStorage.setItem('easysub_app_version', data.version);
+                    
+                    // Force cache reload by reloading the page and fetching newly cache-busted HTML
+                    window.location.reload(true);
+                } else if (!currentVersion) {
+                    localStorage.setItem('easysub_app_version', data.version);
+                }
+            }
+        }
+    } catch (e) {
+        console.warn('App version check failed:', e);
+    }
+}
 setInterval(checkAbandonedCheckouts, 60000); // Check every minute

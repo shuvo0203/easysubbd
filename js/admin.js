@@ -2193,7 +2193,117 @@ function renderAdminDashboard() {
             </div>
         </div>
     `;
-
     if (window.lucide) window.lucide.createIcons();
 }
+
+// ======================================
+// APP VERSIONS MANAGEMENT
+// ======================================
+
+const appVersionForm = document.getElementById('app-version-form');
+if (appVersionForm) {
+    appVersionForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const versionStr = document.getElementById('av_version_string').value.trim();
+        const changelog = document.getElementById('av_changelog').value.trim();
+        const btn = document.getElementById('av_submit_btn');
+        
+        if (!versionStr) return;
+        
+        btn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Pushing...';
+        btn.disabled = true;
+        
+        try {
+            const res = await fetch('/api/app_versions', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ version: versionStr, changelog })
+            });
+            
+            if (res.ok) {
+                alert('Version deployed successfully!');
+                document.getElementById('av_version_string').value = '';
+                document.getElementById('av_changelog').value = '';
+                fetchAppVersions();
+            } else {
+                alert('Failed to deploy version');
+            }
+        } catch (error) {
+            console.error('Error deploying version:', error);
+            alert('Error deploying version');
+        } finally {
+            btn.innerHTML = '<i data-lucide="upload-cloud" class="w-5 h-5"></i> Push Update';
+            btn.disabled = false;
+            lucide.createIcons();
+        }
+    });
+}
+
+function formatDateStandard(isoString) {
+    const d = new Date(isoString);
+    return d.toLocaleString();
+}
+
+async function fetchAppVersions() {
+    const list = document.getElementById('versions-history-list');
+    if (!list) return;
+    
+    list.innerHTML = `<div class="text-center py-6 text-zinc-500"><i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading...</div>`;
+    lucide.createIcons();
+    
+    try {
+        const res = await fetch('/api/app_versions');
+        if (res.ok) {
+            const versions = await res.json();
+            
+            if (!versions || versions.length === 0) {
+                list.innerHTML = `<div class="text-center py-10 text-zinc-500 font-medium">No versions deployed yet.</div>`;
+                return;
+            }
+            
+            list.innerHTML = '';
+            versions.forEach((v, idx) => {
+                const isLatest = idx === 0;
+                
+                const item = document.createElement('div');
+                item.className = 'p-4 bg-zinc-950 border border-zinc-800 flex flex-col gap-2 rounded-xl';
+                
+                const header = document.createElement('div');
+                header.className = 'flex items-center justify-between';
+                header.innerHTML = `
+                    <div class="flex items-center gap-3">
+                        <span class="text-lg font-black text-white">${v.version}</span>
+                        ${isLatest ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-500/30">Latest</span>' : ''}
+                    </div>
+                    <span class="text-xs text-zinc-500 font-medium">${formatDateStandard(v.released_at)}</span>
+                `;
+                
+                const body = document.createElement('div');
+                body.className = 'text-sm text-zinc-400 mt-1';
+                body.textContent = v.changelog || 'No changelog provided.';
+                
+                item.appendChild(header);
+                item.appendChild(body);
+                list.appendChild(item);
+            });
+            
+        } else {
+            list.innerHTML = `<div class="text-center py-10 text-red-500 font-medium">Failed to load versions.</div>`;
+        }
+    } catch (e) {
+        console.error('Error fetching versions:', e);
+        list.innerHTML = `<div class="text-center py-10 text-red-500 font-medium">Error loading versions.</div>`;
+    }
+}
+
+const originalShowSection = window.showSection;
+window.showSection = function(sectionId) {
+    if (typeof originalShowSection === 'function') {
+        originalShowSection(sectionId);
+    }
+    
+    if (sectionId === 'versions') {
+        fetchAppVersions();
+    }
+};
 

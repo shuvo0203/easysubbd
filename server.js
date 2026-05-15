@@ -262,6 +262,74 @@ app.patch('/api/users', async (req, res) => {
   }
 });
 
+// App Versions API
+app.get('/api/app_versions/latest', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('app_versions')
+      .select('version, released_at, changelog')
+      .order('released_at', { ascending: false })
+      .limit(1);
+    
+    if (error) {
+      if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+        return res.json(null);
+      }
+      throw error;
+    }
+    
+    res.json(data && data.length > 0 ? data[0] : null);
+  } catch (error) {
+    console.error('Fetch latest app version error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.get('/api/app_versions', async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('app_versions')
+      .select('*')
+      .order('released_at', { ascending: false });
+    
+    if (error) {
+      if (error.code === '42P01' || (error.message && error.message.includes('does not exist'))) {
+        return res.json([]);
+      }
+      throw error;
+    }
+    
+    res.json(data || []);
+  } catch (error) {
+    console.error('Fetch app_versions error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
+app.post('/api/app_versions', async (req, res) => {
+  const { version, changelog } = req.body;
+  if (!version) return res.status(400).json({ error: 'Version is required' });
+  
+  try {
+    const payload = {
+      version,
+      changelog: changelog || '',
+      released_at: new Date().toISOString()
+    };
+    
+    const { data, error } = await supabase
+      .from('app_versions')
+      .insert(payload)
+      .select();
+      
+    if (error) throw error;
+    res.json({ success: true, version: data[0] });
+  } catch (error) {
+    console.error('Create app_version error:', error);
+    res.status(500).json({ error: error.message });
+  }
+});
+
 // Authentication APIs
 app.post('/api/auth/login', async (req, res) => {
   const { identifier, password } = req.body;
