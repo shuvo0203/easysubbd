@@ -76,6 +76,18 @@
         window.supabase.createClient = () => window.supabase;
     }
 
+    // Mock storage to prevent crashes in Admin Panel
+    if (!window.supabase.storage) {
+        window.supabase.storage = {
+            from: (bucket) => ({
+                list: async () => ({ data: [], error: null }),
+                getPublicUrl: (name) => ({ data: { publicUrl: `/storage/${bucket}/${name}` } }),
+                upload: async () => ({ data: { path: 'fallback' }, error: null }),
+                remove: async () => ({ data: null, error: null })
+            })
+        };
+    }
+
     // Bypass mock in dev environment to use the real server.js proxy/API
     const isDev = window.location.hostname === 'localhost' || 
                   window.location.hostname.includes('aistudio') ||
