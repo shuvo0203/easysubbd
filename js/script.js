@@ -2598,7 +2598,7 @@ async function checkAppVersion() {
 async function handleVersionCheck(remoteVersion, deviceId) {
     const currentVersion = localStorage.getItem('appVersion');
     
-    if (currentVersion && currentVersion !== remoteVersion) {
+    if (!currentVersion || currentVersion !== remoteVersion) {
         let popup = document.getElementById('version-update-popup');
         if (!popup) {
             popup = document.createElement('div');
@@ -2620,8 +2620,6 @@ async function handleVersionCheck(remoteVersion, deviceId) {
             `;
             document.body.appendChild(popup);
         }
-    } else if (!currentVersion) {
-        localStorage.setItem('appVersion', remoteVersion);
     }
     
     // Track device session

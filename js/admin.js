@@ -2200,10 +2200,6 @@ function renderAdminDashboard() {
 // APP VERSIONS MANAGEMENT
 // ======================================
 
-function getNewVersionString() {
-    return new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
-}
-
 async function pushNewVersion() {
     const btn = document.getElementById('av_push_btn');
     if (!btn || btn.disabled) return;
@@ -2214,18 +2210,34 @@ async function pushNewVersion() {
     btn.disabled = true;
     
     try {
-        // Test connection
-        const { error: checkError } = await window.supabase
+        // Fetch current version
+        const { data: latestVersionData, error: checkError } = await window.supabase
             .from('app_versions')
             .select('version')
-            .limit(1);
+            .order('released_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
 
         if (checkError && checkError.code !== '42P01') {
-            updateFuckingStatus('❌ আপডেট পুশ ব্যর্থ', 'ERROR', checkError.message, true);
+            updateFuckingStatus('❌ পুশ ব্যর্থ: ' + checkError.message, 'ERROR', checkError.message, true);
             throw checkError;
         }
 
-        const newVersion = getNewVersionString();
+        let currentVersion = '1.00';
+        if (latestVersionData && latestVersionData.version) {
+            currentVersion = latestVersionData.version;
+        }
+
+        const parts = currentVersion.split('.');
+        let major = parseInt(parts[0]) || 1;
+        let minor = parseInt(parts[1]) || 0;
+        minor = minor + 1;
+        let newVersion;
+        if (minor >= 100) {
+            newVersion = (major + 1).toString() + '.00';
+        } else {
+            newVersion = major + '.' + minor.toString().padStart(2, '0');
+        }
         
         const { error } = await window.supabase
             .from('app_versions')
@@ -2235,14 +2247,13 @@ async function pushNewVersion() {
             });
             
         if (!error) {
-            updateFuckingStatus(`✅ আপডেট সফলভাবে পুশ হয়েছে! ভার্সন: ${newVersion}`, 'SYNCED', 'Version deployed', false);
+            updateFuckingStatus(`✅ ${newVersion} সফলভাবে পুশ হয়েছে!`, 'SYNCED', 'Version deployed', false);
             await fetchVersionStats();
         } else {
-            updateFuckingStatus('❌ আপডেট পুশ ব্যর্থ', 'ERROR', error.message, true);
+            updateFuckingStatus('❌ পুশ ব্যর্থ: ' + error.message, 'ERROR', error.message, true);
         }
     } catch (error) {
         console.error('Error deploying version:', error.message);
-        // Error already handled in specific blocks
     } finally {
         btn.innerHTML = '<i data-lucide="upload-cloud" class="w-6 h-6"></i> PUSH UPDATE NOW';
         btn.disabled = false;
@@ -2274,10 +2285,10 @@ async function fetchVersionStats() {
         if (liveVersionEl) {
             if (latestVersionData && latestVersionData.released_at) {
                 const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
-                const formattedDate = new Date(latestVersionData.released_at).toLocaleString('bn-BD', dateOptions);
-                liveVersionEl.textContent = `🕐 শেষ আপডেট: ${formattedDate} (${latestVersion})`;
+                const formattedDate = new Date(latestVersionData.released_at).toLocaleString('en-GB', dateOptions);
+                liveVersionEl.innerHTML = `বর্তমান ভার্সন: ${latestVersion}<br><span class="text-xs text-zinc-500 mt-1 block">রিলিজ তারিখ: ${formattedDate}</span>`;
             } else {
-                liveVersionEl.textContent = "এখনো কোনো ডিভাইস ট্র্যাক হয়নি";
+                liveVersionEl.innerHTML = "এখনো কোনো ডিভাইস ট্র্যাক হয়নি";
             }
         }
 
