@@ -2551,32 +2551,94 @@ async function fireAbandonedCheckout(candidate) {
 checkAbandonedCheckouts();
 
 // Version Management System (Cache Busting)
+const SUPABASE_APP_URL = 'https://afbheddhzalracgsekli.supabase.co';
+const SUPABASE_APP_KEY = 'sb_publishable_zbwrFdZFbViG-hPb0_ZOBg_NzUe-hUH'; 
+const versionDb = window.supabase ? window.supabase.createClient(SUPABASE_APP_URL, SUPABASE_APP_KEY) : null;
+
 async function checkAppVersion() {
     let deviceId = localStorage.getItem('easysub_device_id');
     if (!deviceId) {
-        deviceId = crypto.randomUUID();
+        deviceId = 'device_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
         localStorage.setItem('easysub_device_id', deviceId);
     }
     
+    if (!versionDb) return;
+
     try {
-        const res = await fetch(`/api/app_versions/latest?t=${Date.now()}`);
-        if (res.ok) {
-            const data = await res.json();
-            if (data && data.version) {
-                const currentVersion = localStorage.getItem('easysub_app_version');
-                if (currentVersion && currentVersion !== data.version) {
-                    console.log(`New version detected! Remote: ${data.version}, Local: ${currentVersion}`);
-                    localStorage.setItem('easysub_app_version', data.version);
-                    
-                    // Force cache reload by reloading the page and fetching newly cache-busted HTML
-                    window.location.reload(true);
-                } else if (!currentVersion) {
-                    localStorage.setItem('easysub_app_version', data.version);
-                }
-            }
+        const { data, error } = await versionDb
+            .from('app_versions')
+            .select('version')
+            .order('released_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (error) {
+            console.error('App version check failed:', error.message);
+            return;
         }
+
+        if (data && data.version) {
+            handleVersionCheck(data.version);
+        }
+
+        // Setup Realtime subscription
+        versionDb.channel('public:app_versions')
+            .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'app_versions' }, payload => {
+                if (payload.new && payload.new.version) {
+                    handleVersionCheck(payload.new.version);
+                }
+            })
+            .subscribe();
+
     } catch (e) {
-        console.warn('App version check failed:', e);
+        console.error('App version check failed:', e.message);
+    }
+}
+
+function handleVersionCheck(remoteVersion) {
+    const currentVersion = localStorage.getItem('appVersion');
+    if (currentVersion && currentVersion !== remoteVersion) {
+        console.log(`New version detected! Remote: ${remoteVersion}, Local: ${currentVersion}`);
+        
+        let popup = document.getElementById('version-update-popup');
+        if (!popup) {
+            popup = document.createElement('div');
+            popup.id = 'version-update-popup';
+            popup.className = 'fixed bottom-4 right-4 z-[9999] bg-[#111111] border border-blue-500/50 shadow-2xl p-5 rounded-2xl flex flex-col gap-3 max-w-sm font-sans';
+            popup.innerHTML = `
+                <div class="flex justify-between items-start gap-4">
+                    <div>
+                        <h4 class="text-white font-black text-lg">🔔 নতুন আপডেট এসেছে!</h4>
+                        <p class="text-zinc-400 text-xs mt-1">আরও ভালো অভিজ্ঞতার জন্য ওয়েবসাইটটি আপডেট করুন।</p>
+                    </div>
+                    <button class="text-zinc-500 hover:text-white transition-colors p-1" onclick="this.closest('#version-update-popup').remove()">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+                <button onclick="localStorage.clear(); window.location.href = window.location.origin + '/?v=' + Date.now();" class="mt-2 w-full py-3 bg-blue-600 hover:bg-blue-500 text-white rounded-xl font-bold transition-colors shadow-lg shadow-blue-500/20">
+                    এখনই আপডেট করুন
+                </button>
+            `;
+            document.body.appendChild(popup);
+        }
+    } else if (!currentVersion) {
+        localStorage.setItem('appVersion', remoteVersion);
+    }
+    
+    // Upsert device session
+    try {
+        let deviceId = localStorage.getItem('easysub_device_id');
+        const deviceType = /Mobile|Android|iPhone/i.test(navigator.userAgent) ? 'mobile' : 'desktop';
+        versionDb.from('device_sessions').upsert({
+            id: deviceId,
+            version: remoteVersion,
+            last_seen: new Date().toISOString(),
+            device_type: deviceType
+        }, { onConflict: 'id' }).then(({error}) => {
+            if (error) console.error('Could not upsert device session:', error.message);
+        });
+    } catch (e) {
+        console.error('Could not upsert device session:', e.message);
     }
 }
 setInterval(checkAbandonedCheckouts, 60000); // Check every minute

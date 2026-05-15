@@ -2200,99 +2200,144 @@ function renderAdminDashboard() {
 // APP VERSIONS MANAGEMENT
 // ======================================
 
-const appVersionForm = document.getElementById('app-version-form');
-if (appVersionForm) {
-    appVersionForm.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const versionStr = document.getElementById('av_version_string').value.trim();
-        const changelog = document.getElementById('av_changelog').value.trim();
-        const btn = document.getElementById('av_submit_btn');
-        
-        if (!versionStr) return;
-        
-        btn.innerHTML = '<i data-lucide="loader" class="w-5 h-5 animate-spin"></i> Pushing...';
-        btn.disabled = true;
-        
-        try {
-            const res = await fetch('/api/app_versions', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ version: versionStr, changelog })
-            });
-            
-            if (res.ok) {
-                alert('Version deployed successfully!');
-                document.getElementById('av_version_string').value = '';
-                document.getElementById('av_changelog').value = '';
-                fetchAppVersions();
-            } else {
-                alert('Failed to deploy version');
-            }
-        } catch (error) {
-            console.error('Error deploying version:', error);
-            alert('Error deploying version');
-        } finally {
-            btn.innerHTML = '<i data-lucide="upload-cloud" class="w-5 h-5"></i> Push Update';
-            btn.disabled = false;
-            lucide.createIcons();
-        }
-    });
+function getNewVersionString() {
+    return new Date().toISOString().slice(0, 16).replace('T', '-').replace(':', '');
 }
 
-function formatDateStandard(isoString) {
-    const d = new Date(isoString);
-    return d.toLocaleString();
-}
-
-async function fetchAppVersions() {
-    const list = document.getElementById('versions-history-list');
-    if (!list) return;
+async function pushNewVersion() {
+    const btn = document.getElementById('av_push_btn');
+    if (!btn || btn.disabled) return;
     
-    list.innerHTML = `<div class="text-center py-6 text-zinc-500"><i data-lucide="loader" class="w-6 h-6 animate-spin mx-auto mb-2"></i> Loading...</div>`;
-    lucide.createIcons();
+    updateFuckingStatus('⏳ আপডেট পুশ হচ্ছে...', 'LOADING', 'Pushing new app version to clients...', false);
+    
+    btn.innerHTML = '<i data-lucide="loader" class="w-6 h-6 animate-spin"></i> PUSHING...';
+    btn.disabled = true;
     
     try {
-        const res = await fetch('/api/app_versions');
-        if (res.ok) {
-            const versions = await res.json();
-            
-            if (!versions || versions.length === 0) {
-                list.innerHTML = `<div class="text-center py-10 text-zinc-500 font-medium">No versions deployed yet.</div>`;
-                return;
-            }
-            
-            list.innerHTML = '';
-            versions.forEach((v, idx) => {
-                const isLatest = idx === 0;
-                
-                const item = document.createElement('div');
-                item.className = 'p-4 bg-zinc-950 border border-zinc-800 flex flex-col gap-2 rounded-xl';
-                
-                const header = document.createElement('div');
-                header.className = 'flex items-center justify-between';
-                header.innerHTML = `
-                    <div class="flex items-center gap-3">
-                        <span class="text-lg font-black text-white">${v.version}</span>
-                        ${isLatest ? '<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-400 text-[10px] font-black uppercase tracking-widest border border-emerald-500/30">Latest</span>' : ''}
-                    </div>
-                    <span class="text-xs text-zinc-500 font-medium">${formatDateStandard(v.released_at)}</span>
-                `;
-                
-                const body = document.createElement('div');
-                body.className = 'text-sm text-zinc-400 mt-1';
-                body.textContent = v.changelog || 'No changelog provided.';
-                
-                item.appendChild(header);
-                item.appendChild(body);
-                list.appendChild(item);
+        // Test connection
+        const { error: checkError } = await window.supabase
+            .from('app_versions')
+            .select('version')
+            .limit(1);
+
+        if (checkError && checkError.code !== '42P01') {
+            updateFuckingStatus('❌ আপডেট পুশ ব্যর্থ', 'ERROR', checkError.message, true);
+            throw checkError;
+        }
+
+        const newVersion = getNewVersionString();
+        
+        const { error } = await window.supabase
+            .from('app_versions')
+            .insert({
+                version: newVersion,
+                released_at: new Date().toISOString()
             });
             
+        if (!error) {
+            updateFuckingStatus(`✅ আপডেট সফলভাবে পুশ হয়েছে! ভার্সন: ${newVersion}`, 'SYNCED', 'Version deployed', false);
+            await fetchVersionStats();
         } else {
-            list.innerHTML = `<div class="text-center py-10 text-red-500 font-medium">Failed to load versions.</div>`;
+            updateFuckingStatus('❌ আপডেট পুশ ব্যর্থ', 'ERROR', error.message, true);
         }
-    } catch (e) {
-        console.error('Error fetching versions:', e);
-        list.innerHTML = `<div class="text-center py-10 text-red-500 font-medium">Error loading versions.</div>`;
+    } catch (error) {
+        console.error('Error deploying version:', error.message);
+        // Error already handled in specific blocks
+    } finally {
+        btn.innerHTML = '<i data-lucide="upload-cloud" class="w-6 h-6"></i> PUSH UPDATE NOW';
+        btn.disabled = false;
+        if (window.lucide) window.lucide.createIcons();
+    }
+}
+
+async function fetchVersionStats() {
+    try {
+        updateFuckingStatus('🔄 রিফ্রেশ হচ্ছে...', 'LOADING', 'Fetching version stats', false);
+        updateFuckingStatus('📡 ডিভাইস ডেটা লোড হচ্ছে...', 'LOADING', 'Fetching stats...', false);
+
+        // 1. Get latest version
+        const { data: latestVersionData, error: vError } = await window.supabase
+            .from('app_versions')
+            .select('version, released_at')
+            .order('released_at', { ascending: false })
+            .limit(1)
+            .maybeSingle();
+
+        if (vError && vError.code !== '42P01') {
+            updateFuckingStatus('❌ ডেটা লোড ব্যর্থ', 'ERROR', vError.message, true);
+            throw vError;
+        }
+
+        const latestVersion = latestVersionData ? latestVersionData.version : null;
+        
+        const liveVersionEl = document.getElementById('current-live-version-text');
+        if (liveVersionEl) {
+            if (latestVersionData && latestVersionData.released_at) {
+                const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' };
+                const formattedDate = new Date(latestVersionData.released_at).toLocaleString('bn-BD', dateOptions);
+                liveVersionEl.textContent = `🕐 শেষ আপডেট: ${formattedDate} (${latestVersion})`;
+            } else {
+                liveVersionEl.textContent = "এখনো কোনো ডিভাইস ট্র্যাক হয়নি";
+            }
+        }
+
+        if (!latestVersion) {
+            document.getElementById('versions-up-to-date-count').textContent = '0';
+            document.getElementById('versions-outdated-count').textContent = '0';
+            updateFuckingStatus('✅ ডেটা লোড সফল — নতুন: 0 জন, পুরনো: 0 জন', 'SYNCED', 'No versions found.', false);
+            return;
+        }
+
+        // 2. Get device stats
+        const { count: totalCount, error: countError } = await window.supabase
+            .from('device_sessions')
+            .select('*', { count: 'exact', head: true });
+
+        if (countError && countError.code !== '42P01') {
+            updateFuckingStatus('❌ ডেটা লোড ব্যর্থ', 'ERROR', countError.message, true);
+            throw countError;
+        }
+
+        if (totalCount === 0 || totalCount === null) {
+            document.getElementById('versions-up-to-date-count').textContent = '0';
+            document.getElementById('versions-outdated-count').textContent = '0';
+            
+            if (liveVersionEl) liveVersionEl.textContent = "এখনো কোনো ডিভাইস ট্র্যাক হয়নি";
+
+            updateFuckingStatus('✅ ডেটা লোড সফল — নতুন: 0 জন, পুরনো: 0 জন', 'SYNCED', 'Stats loaded.', false);
+            return;
+        }
+
+        const { count: upToDateCount, error: upToDateError } = await window.supabase
+            .from('device_sessions')
+            .select('*', { count: 'exact', head: true })
+            .eq('version', latestVersion);
+
+        const { count: outdatedCount, error: outdatedError } = await window.supabase
+            .from('device_sessions')
+            .select('*', { count: 'exact', head: true })
+            .neq('version', latestVersion);
+
+        if (upToDateError) {
+             updateFuckingStatus('❌ ডেটা লোড ব্যর্থ', 'ERROR', upToDateError.message, true);
+             throw upToDateError;
+        }
+        if (outdatedError) {
+             updateFuckingStatus('❌ ডেটা লোড ব্যর্থ', 'ERROR', outdatedError.message, true);
+             throw outdatedError;
+        }
+
+        const upCount = upToDateCount || 0;
+        const outCount = outdatedCount || 0;
+
+        document.getElementById('versions-up-to-date-count').textContent = upCount;
+        document.getElementById('versions-outdated-count').textContent = outCount;
+
+        updateFuckingStatus(`✅ ডেটা লোড সফল — নতুন: ${upCount} জন, পুরনো: ${outCount} জন`, 'SYNCED', 'Stats loaded.', false);
+
+    } catch (err) {
+        console.error('Failed to fetch version stats:', err.message);
+        updateFuckingStatus('❌ ডেটা লোড ব্যর্থ', 'ERROR', err.message, true);
     }
 }
 
@@ -2303,7 +2348,7 @@ window.showSection = function(sectionId) {
     }
     
     if (sectionId === 'versions') {
-        fetchAppVersions();
+        fetchVersionStats();
     }
 };
 
