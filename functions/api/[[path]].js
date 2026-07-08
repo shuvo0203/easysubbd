@@ -229,7 +229,7 @@ export async function onRequest(context) {
                     });
 
                     if (!insertResp.ok) {
-                        const errText = await insertResp.text();
+                        let errText = await insertResp.text();
                         if (errText.includes('column')) {
                             delete insertPayload.abandoned_at;
                             delete insertPayload.pixel_purchase_fired;
@@ -239,8 +239,13 @@ export async function onRequest(context) {
                                 headers: { ...HEADERS, 'Prefer': 'return=representation' },
                                 body: JSON.stringify(insertPayload)
                             });
+                            if (!insertResp.ok) {
+                                errText = await insertResp.text();
+                                throw new Error(errText);
+                            }
+                        } else {
+                            throw new Error(errText);
                         }
-                        if (!insertResp.ok) throw new Error(await insertResp.text());
                     }
 
                     const insertedData = await insertResp.json();
