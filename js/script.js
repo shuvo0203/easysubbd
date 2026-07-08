@@ -1793,13 +1793,14 @@ async function handleCheckout(e) {
             body: JSON.stringify(newOrder)
         });
         
+        let responseData = {};
+        try { responseData = await response.json(); } catch(e) {}
+        
         if (!response.ok) {
-            const errorData = await response.json().catch(()=>({}));
-            reportSystemError('Order Creation Failed', errorData.error || 'API returned non-ok status', { order: newOrder });
-            throw new Error(errorData.error || 'Failed to sync order to server');
+            reportSystemError('Order Creation Failed', responseData.error || 'API returned non-ok status', { order: newOrder });
+            throw new Error(responseData.error || 'Failed to sync order to server');
         }
 
-        const responseData = await response.json();
         const orderId = responseData.id || ('ES' + Math.floor(Math.random() * 100000));
         newOrder.id = orderId;
 
@@ -1928,12 +1929,12 @@ async function handleAuth(e) {
                 body: JSON.stringify({ name, phone, password })
             });
 
+            let newUser = {};
+            try { newUser = await res.json(); } catch(e) {}
+            
             if (!res.ok) {
-                const errData = await res.json();
-                throw new Error(errData.error || 'Failed to create account');
+                throw new Error(newUser.error || 'Failed to create account');
             }
-
-            const newUser = await res.json();
             currentUser = newUser;
             showToast(`Welcome, ${currentUser.name}!`);
         } else {
@@ -1944,20 +1945,20 @@ async function handleAuth(e) {
                 body: JSON.stringify({ identifier, password })
             });
             
+            let user = {};
+            try { user = await res.json(); } catch(e) {}
+            
             if (!res.ok) {
-                const errData = await res.json();
-                if (errData.error === 'Incorrect password') {
+                if (user.error === 'Incorrect password') {
                     reportSystemError('Login Failed: Wrong Password', `Phone: ${identifier}`);
                 }
-                if (errData.error === 'No password set. Please sign up to set a password.') {
-                    showToast(errData.error, 'error');
+                if (user.error === 'No password set. Please sign up to set a password.') {
+                    showToast(user.error, 'error');
                     toggleAuthMode();
                     return;
                 }
-                throw new Error(errData.error || 'Authentication failed');
+                throw new Error(user.error || 'Authentication failed');
             }
-
-            const user = await res.json();
             currentUser = user;
             showToast(`Welcome back, ${currentUser.name}!`);
         }
