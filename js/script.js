@@ -626,7 +626,7 @@ function renderCheckoutPage() {
                                 <label class="block text-[10px] font-bold uppercase tracking-widest text-zinc-500">পেমেন্ট ভেরিফিকেশন</label>
                                 <div class="relative">
                                     <i data-lucide="hash" class="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-500"></i>
-                                    <input type="text" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" oninput="this.value=this.value.replace(/[^0-9]/g,'')" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors font-bold" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন" title="Please enter exactly 4 digits">
+                                    <input type="text" id="last-4-digits" class="w-full bg-black/50 border border-zinc-800 rounded-xl p-3 pl-12 focus:outline-none focus:border-primary transition-colors font-bold" placeholder="লেনদেনের শেষ ৪টি ডিজিট লিখুন">
                                 </div>
                             </div>
                         </div>
