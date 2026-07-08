@@ -1474,13 +1474,24 @@ async function handleManualCustomerSubmit(e) {
         } else {
             // Create new
             updateFuckingStatus('SYNC_DB', 'WRITING', 'Creating new user row...');
-            const { data: newUser, error: insertError } = await sb.from('users').insert({
+            const insertPayload = {
                 name,
                 email: null,
                 phone: phone,
                 password: null,
                 created_at: new Date().toISOString()
-            }).select();
+            };
+            
+            let { data: newUser, error: insertError } = await sb.from('users').insert(insertPayload).select();
+
+            if (insertError && insertError.message && insertError.message.includes('column')) {
+                delete insertPayload.email;
+                delete insertPayload.created_at;
+                
+                const retry = await sb.from('users').insert(insertPayload).select();
+                newUser = retry.data;
+                insertError = retry.error;
+            }
 
             if (insertError) throw insertError;
             userToUse = newUser[0];
@@ -1662,7 +1673,19 @@ async function handleManualOrderSubmit(e) {
     logger.setDBStatus('SYNCING');
 
     try {
-        const { data, error } = await sb.from('orders').insert(orderData).select();
+        let { data, error } = await sb.from('orders').insert(orderData).select();
+        
+        if (error && error.message && error.message.includes('column')) {
+            delete orderData.customer_email;
+            delete orderData.transactionId;
+            delete orderData.user_id;
+            delete orderData.manual_entry;
+            
+            const retry = await sb.from('orders').insert(orderData).select();
+            data = retry.data;
+            error = retry.error;
+        }
+
         if (error) throw error;
 
         logger.log('ORDER_CREATED', `Order #${data[0].id} created for ${orderData.customer_name}`, 'green');

@@ -220,7 +220,7 @@ app.post('/api/users', async (req, res) => {
     if (user.password && user.password !== 'hashed') {
       hashedPassword = await bcrypt.hash(user.password, 10);
     }
-    const { data: insertedUser, error } = await supabase.from('users').insert({
+    const insertPayload = {
       name: user.name,
       password: hashedPassword,
       phone: user.phone || null,
@@ -230,7 +230,23 @@ app.post('/api/users', async (req, res) => {
       customer_tag: user.customer_tag || 'new',
       first_seen: user.first_seen || new Date().toISOString(),
       last_seen: user.last_seen || new Date().toISOString()
-    }).select();
+    };
+    let { data: insertedUser, error } = await supabase.from('users').insert(insertPayload).select();
+
+    if (error && error.message && error.message.includes('column')) {
+      delete insertPayload.ip_history;
+      delete insertPayload.total_spent;
+      delete insertPayload.order_count;
+      delete insertPayload.customer_tag;
+      delete insertPayload.first_seen;
+      delete insertPayload.last_seen;
+      delete insertPayload.password;
+
+      const retry = await supabase.from('users').insert(insertPayload).select();
+      insertedUser = retry.data;
+      error = retry.error;
+    }
+
     if (error) throw error;
     res.json({ success: true, user: insertedUser[0] });
   } catch (error) {
@@ -367,7 +383,21 @@ app.post('/api/auth/signup', async (req, res) => {
         last_seen: new Date().toISOString()
       };
       
-      const { data: inserted, error: insertError } = await supabase.from('users').insert(newUser).select();
+      let { data: inserted, error: insertError } = await supabase.from('users').insert(newUser).select();
+      
+      if (insertError && insertError.message && insertError.message.includes('column')) {
+        delete newUser.ip_history;
+        delete newUser.total_spent;
+        delete newUser.order_count;
+        delete newUser.customer_tag;
+        delete newUser.first_seen;
+        delete newUser.last_seen;
+        
+        const retry = await supabase.from('users').insert(newUser).select();
+        inserted = retry.data;
+        insertError = retry.error;
+      }
+
       if (insertError) throw insertError;
       
       const userToReturn = { ...inserted[0], password: 'hashed' };
@@ -453,6 +483,13 @@ app.post('/api/orders', async (req, res) => {
           delete insertPayload.abandoned_at;
           delete insertPayload.pixel_purchase_fired;
           delete insertPayload.confirmed_at;
+          delete insertPayload.user_id;
+          delete insertPayload.customer_whatsapp;
+          delete insertPayload.customer_last4;
+          delete insertPayload.ip_address;
+          delete insertPayload.device_type;
+          delete insertPayload.tip;
+          delete insertPayload.discount;
           
           const retry = await supabase.from('orders').insert(insertPayload).select();
           insertedData = retry.data;
