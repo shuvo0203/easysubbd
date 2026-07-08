@@ -139,7 +139,7 @@ async function reportSystemError(title, detail = '', metadata = {}) {
     try {
         await fetch('/api/logs', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify({
                 type: 'customer_error',
                 title,
@@ -239,7 +239,7 @@ function setupNewsletter() {
             
             const res = await fetch('/api/users', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'text/plain' },
                 body: JSON.stringify(newUser)
             });
 
@@ -247,7 +247,7 @@ function setupNewsletter() {
                 showToast('Subscribed successfully!');
                 input.value = '';
             } else {
-                const err = await res.json();
+                const err = await res.clone().json();
                 showToast(err.error || 'Subscription failed', 'error');
             }
         } catch (e) {
@@ -269,7 +269,7 @@ async function initData() {
         try {
             const res = await fetch(url + (url.includes('?') ? '&' : '?') + 't=' + Date.now());
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            return await res.json();
+            return await res.clone().json();
         } catch (e) {
             console.warn(`Fetch failed for ${url}:`, e.message);
             return null;
@@ -347,7 +347,7 @@ async function initData() {
         try {
             const sliderRes = await fetch('/api/slider?t=' + Date.now());
             if (sliderRes.ok) {
-                const data = await sliderRes.json();
+                const data = await sliderRes.clone().json();
                 if (Array.isArray(data) && JSON.stringify(data) !== JSON.stringify(SLIDER_POSTERS)) {
                     SLIDER_POSTERS = data;
                     localStorage.setItem('slider', JSON.stringify(SLIDER_POSTERS));
@@ -1676,7 +1676,7 @@ async function handleCheckout(e) {
     let ip = 'Unknown';
     try {
         const ipRes = await fetch('https://api.ipify.org?format=json');
-        const ipData = await ipRes.json();
+        const ipData = await ipRes.clone().json();
         ip = ipData.ip;
     } catch(e) {}
     const device = navigator.userAgent;
@@ -1686,7 +1686,7 @@ async function handleCheckout(e) {
     try {
         const usersRes = await fetch('/api/users');
         if (usersRes.ok) {
-            const users = await usersRes.json();
+            const users = await usersRes.clone().json();
             const existingUser = users.find(u => phone && u.phone === phone);
             
             if (existingUser) {
@@ -1726,7 +1726,7 @@ async function handleCheckout(e) {
 
                 await fetch('/api/users', {
                     method: 'PATCH',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain' },
                     body: JSON.stringify(updateData)
                 });
 
@@ -1745,12 +1745,12 @@ async function handleCheckout(e) {
 
                 const createRes = await fetch('/api/users', {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: { 'Content-Type': 'text/plain' },
                     body: JSON.stringify(newUserPayload)
                 });
                 
                 if (createRes.ok) {
-                    const resData = await createRes.json();
+                    const resData = await createRes.clone().json();
                     user_id = resData.user?.id;
                 }
                 
@@ -1789,12 +1789,12 @@ async function handleCheckout(e) {
     try {
         const response = await fetch('/api/orders', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify(newOrder)
         });
         
         let responseData = {};
-        try { responseData = await response.json(); } catch(e) {}
+        try { responseData = await response.clone().json(); } catch(e) {}
         
         if (!response.ok) {
             reportSystemError('Order Creation Failed', responseData.error || 'API returned non-ok status', { order: newOrder });
@@ -1925,12 +1925,12 @@ async function handleAuth(e) {
         if (isSignUp) {
             const res = await fetch('/api/auth/signup', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'text/plain' },
                 body: JSON.stringify({ name, phone, password })
             });
 
             let newUser = {};
-            try { newUser = await res.json(); } catch(e) {}
+            try { newUser = await res.clone().json(); } catch(e) {}
             
             if (!res.ok) {
                 throw new Error(newUser.error || 'Failed to create account');
@@ -1941,12 +1941,12 @@ async function handleAuth(e) {
             // Login logic
             const res = await fetch('/api/auth/login', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'text/plain' },
                 body: JSON.stringify({ identifier, password })
             });
             
             let user = {};
-            try { user = await res.json(); } catch(e) {}
+            try { user = await res.clone().json(); } catch(e) {}
             
             if (!res.ok) {
                 if (user.error === 'Incorrect password') {
@@ -2088,7 +2088,7 @@ async function renderAccountOrders() {
         if (phoneParam) {
             const res = await fetch(`/api/orders?phone=${encodeURIComponent(phoneParam)}`);
             if (res.ok) {
-                const data = await res.json();
+                const data = await res.clone().json();
                 if (Array.isArray(data)) {
                     orders = data;
                     localStorage.setItem('orders', JSON.stringify(orders));
@@ -2157,7 +2157,7 @@ function handleAccountEdit(e) {
         // Sync with API
         fetch('/api/users', {
             method: 'PATCH',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify({ id: currentUser.id, phone: currentUser.phone, name: newName, password: newPassword })
         }).catch(e => console.warn('User sync failed:', e));
         
@@ -2535,7 +2535,7 @@ async function fireAbandonedCheckout(candidate) {
 
         await fetch('/api/orders', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'text/plain' },
             body: JSON.stringify(newOrder)
         });
 

@@ -425,7 +425,7 @@ function startLogPolling() {
             const apiPath = window.location.origin + '/api/logs';
             const res = await fetch(apiPath);
             if (res.ok) {
-                const logs = await res.json();
+                const logs = await res.clone().json();
                 if (logs && logs.length > 0) {
                     // Just look at the most recent one we haven't seen
                     const newest = logs[0];
@@ -548,7 +548,7 @@ async function initAdminData() {
         updateFuckingStatus('FETCHING', 'LOADING', 'CONNECTING...');
         const prodRes = await fetchWithRetry('/api/products');
         if (prodRes && prodRes.ok) {
-            const data = await prodRes.json();
+            const data = await await prodRes.clone().json();
             if (Array.isArray(data)) {
                 PRODUCTS = data;
             }
@@ -557,7 +557,7 @@ async function initAdminData() {
 
         const orderRes = await fetchWithRetry('/api/orders');
         if (orderRes && orderRes.ok) {
-            const data = await orderRes.json();
+            const data = await await orderRes.clone().json();
             if (Array.isArray(data)) {
                 ORDERS = data;
             }
@@ -565,7 +565,7 @@ async function initAdminData() {
 
         const sliderRes = await fetchWithRetry('/api/slider');
         if (sliderRes && sliderRes.ok) {
-            const data = await sliderRes.json();
+            const data = await await sliderRes.clone().json();
             if (Array.isArray(data)) {
                 SLIDER_IMAGES = data.map(s => {
                     const url = new URL(s.url, window.location.origin);
@@ -577,7 +577,7 @@ async function initAdminData() {
 
         const usersRes = await fetchWithRetry('/api/users');
         if (usersRes && usersRes.ok) {
-            const data = await usersRes.json();
+            const data = await await usersRes.clone().json();
             if (Array.isArray(data)) {
                 USERS = data;
             }

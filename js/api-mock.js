@@ -13,12 +13,12 @@
                             const res = await originalFetch(`/api/${table}?${column}=${encodeURIComponent(value)}`, {
                                 method: 'PATCH',
                                 headers: {
-                                    'Content-Type': 'application/json'
+                                    'Content-Type': 'text/plain'
                                 },
                                 body: JSON.stringify(data)
                             });
-                            if (!res.ok) throw new Error(await res.text());
-                            const responseData = await res.json().catch(() => null);
+                            if (!res.ok) throw new Error(await res.clone().text());
+                            const responseData = await res.clone().json().catch(() => null);
                             return { data: responseData, error: null };
                         } catch (error) {
                             return { data: null, error };

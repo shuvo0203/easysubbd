@@ -13,6 +13,8 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json());
+app.use(express.text({ type: '*/*' }));
+app.use((req, res, next) => { if (typeof req.body === 'string') { try { req.body = JSON.parse(req.body); } catch(e) {} } next(); });
 
 // Request logger middleware
 app.use((req, res, next) => {
